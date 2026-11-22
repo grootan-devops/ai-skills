@@ -156,6 +156,28 @@ For audit, run read-only checks and report evidence and limits. Distinguish exec
 checker findings from manual judgments. Do not assert that a provider is current or a
 plan is safe without checking the selected version and relevant state.
 
+## Integrate
+
+A module is finished when a consumer can use it next to its neighbours, not when its own
+tests pass: the wiring bugs (a name that clashes between environments, an output a neighbour
+needs and cannot get, two resources racing at apply) only show up there. For an add, and for
+an update that changes inputs or outputs:
+
+1. **Index:** add the module to the library's catalog and to its table of how modules
+   connect (which outputs feed which inputs), wherever the repository's docs index keeps them.
+2. **Example:** call the module from a cross-module example the repository's gate plans, next
+   to its real neighbours, so every ID, ARN, security group and key it takes comes from another
+   module's output and is unknown at plan time. Keep the example production-shaped: secure
+   defaults stay on and no secret literal appears, because consumers copy examples.
+3. **Outputs for neighbours:** read the inputs of the modules this one will feed, and of the
+   alarm or monitoring module, and export what they need (identifier, ARN, name, endpoint,
+   security group, role, key, alarm dimensions).
+4. **Shared accounts:** for a resource whose name is unique per account or globally, plan two
+   environments of one application in one account and confirm no name collides. A setting
+   that exists once per account or Region belongs in an account-scope module, not here.
+5. **Consumer view:** read the README as a consumer would; its usage example must work as
+   written, from public inputs and other modules' outputs only.
+
 ## Changes across many modules
 
 A change that touches many modules (a new standard input, a provider floor, a shared

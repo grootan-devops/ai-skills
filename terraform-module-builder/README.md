@@ -10,7 +10,7 @@ from the companion skills below.
 
 | Command | Result | Asks for, when missing |
 | --- | --- | --- |
-| `terraform-module add` | Create a module with an inspected provider schema, documentation, and useful tests. | provider, resource type and module name |
+| `terraform-module add` | Create a module with an inspected provider schema, documentation and useful tests, indexed and wired into an example with its neighbours. | provider, resource type and module name |
 | `terraform-module update` | Target the latest stable provider and make a reviewed, surgical module change. | the module and the change |
 | `terraform-module audit` | Report findings without editing. | the module, or the whole repository |
 
