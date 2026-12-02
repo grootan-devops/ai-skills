@@ -162,7 +162,7 @@ liveness:  { httpGet: { path: /health, port: 8080 }, initialDelaySeconds: 30, pe
   - only the env vars the app needs
 
   Never copy a sibling's whole file.
-- **Cross-check** the rendered output against every rule except resource sizes. If the chart or the app repo is not compliant, **stop and raise it**: list the failing rules and ask whether to fix it in the chart repo or in this GitOps branch (same branch, or a new branch plus a PR).
+- **Cross-check** the rendered output against every rule except resource sizes. If the chart or the app repo is not compliant, **stop and raise it**: list the failing rules. If the gap is in the project's `values.yaml` or GitOps values, ask whether to fix it in the chart repo or in this GitOps branch (same branch, or a new branch plus a PR). If the failure comes from a `helm-tpl-library` or `argocd-gitops-tpl-library` rendering defect or template logic bug, **do not** override templates, add a `kustomized-helm` plugin, write raw manifests, or switch to an external chart as a workaround — stop and report it to DevOps so the fix goes into the library.
 
 ### Raw manifests (`extras/manifests/<app>/`)
 

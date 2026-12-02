@@ -80,6 +80,26 @@ the Helm library's `docs/chart-contract.json` at the same release; nothing here 
 
 ## Working rules
 
+- **Never override library logic, functions, scripts, or library-internal variables.** Only
+  project-specific inputs and extension points explicitly documented by the library contract
+  may be set or overridden in a consumer repository: `Project:Build` and `Project:Unit:Test`
+  scripts, documented multi-job `needs:` wiring and workflow inputs, project variables (such as
+  `IMAGE_REPOSITORY`, `IMAGE_REGISTRY`, chart repo variables, `PROJECT_CACHE_KEY`,
+  `RELEASE_VERSION`), and Helm `values.yaml` / environment overlays. Never override library
+  jobs or templates (for example `Chart:Lint`, `Chart:Build`, `Image:Build`, `Sonarqube`,
+  deploy jobs, runtime anchor `image:`, or `helm-tpl-library` / `argocd-gitops-tpl-library`
+  templates) to fix a bug, work around an error, or deviate from the standard.
+- **Hard NO on project-level fixes for library bugs — even after a pipeline runs.** If a CI
+  pipeline, lint, chart render, or deploy fails due to a library bug, script defect (e.g. an
+  issue in `Chart:Lint`'s script), incorrect library configuration, or `tpl-library` rendering
+  issue, **do not** override or hotfix it at the project or GitOps-environment level. Every
+  bug fix, standard fix, logic fix, and improvement must go into the library itself, never as
+  a project override. **Stop immediately** and instruct the developer to **report the issue to
+  DevOps** (naming the library, pinned release/ref, failing job or template, and error
+  details).
+- **No alternative workarounds or external libraries.** Do not introduce external or
+  third-party libraries, CI templates, GitHub Actions, Helm charts, custom scripts, or manual
+  resources to bypass a library defect or missing capability and keep things going.
 - **Scope is the repository in front of you.** "All" means every file in it. Do not survey or
   edit sibling repositories unless the user names them.
 - **Change only what the request covers.** A reported runtime error gets a fix for that
@@ -182,7 +202,10 @@ change. When a chart changed, run `core/scripts/chart-lint.sh <chart>` (lint and
 `core/scripts/chart-docs.sh <chart>`, and run `core/scripts/verify_siblings.py` across the
 product's charts after a rename or a mode split; `core/scripts/names.py` prints every name a
 release derives. Run the selected platform's native lint or CI checks when a pipeline
-changed. Report exact library provenance, commands and outcomes, remaining risks, and any
+changed. If validation, chart rendering, or a pipeline run fails because of a library
+script/config bug or `tpl-library` rendering defect, stop and report it to DevOps for a
+library fix — never override library logic or adopt external alternatives in the project.
+Report exact library provenance, commands and outcomes, remaining risks, and any
 publishing prerequisite. An onboard that produced a chart and an image ends its report with
 the next step: run the project's full pipeline once so the chart and image are published,
 then `platform env add` or `platform app add <repo>`, which checks the publish and can offer
@@ -268,6 +291,11 @@ don't know.
   get minimal values and no plugin. Raw manifests are written to meet
   [kubernetes-rules](./core/references/kubernetes-rules.md). Anything that can't meet the
   rules is raised with the user, never silently left out.
+- **No library overrides or workarounds in GitOps.** Never override `argocd-gitops-tpl-library`
+  or `helm-tpl-library` templates, never attach a `kustomized-helm` plugin or raw manifests to
+  patch around a library rendering defect, and never switch to an external chart or library
+  to keep things going. Even if a render, pipeline, or sync fails because of a library bug or
+  incorrect library config, **stop** and report it to DevOps so the fix goes into the library.
 - **A developer reviews new work before it goes live**
   ([review gate](./gitops/argocd/references/review-gate.md)). A new app in an existing
   environment ships through a review branch and an MR/PR, and is merged and synced only after

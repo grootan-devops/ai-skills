@@ -98,5 +98,11 @@ python3 -m unittest discover -s platform-builder/gitops/argocd/scripts/tests -v
 
 For the actual CI workflow inputs, template behavior, Helm values, and
 migration steps, read the selected library's README index and relevant linked
-pages at the same ref. An audit labels reproducible checker findings separately
-from manual judgments. Local work does not authorize deployment, commit, or push.
+pages at the same ref. Never override library jobs, templates, scripts, or
+library-internal variables to fix a library bug or deviate from the standard
+(only project-specific inputs such as `Project:Build`, `Project:Unit:Test`,
+image/chart repo variables, and Helm values are set per project), and never
+substitute external libraries or workarounds to keep things going — stop and
+report library defects to DevOps. An audit labels reproducible checker findings
+separately from manual judgments. Local work does not authorize deployment,
+commit, or push.

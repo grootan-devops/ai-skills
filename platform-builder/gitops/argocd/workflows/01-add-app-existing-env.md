@@ -111,7 +111,8 @@ you edit an existing file, keep its own layout.
 3. Add the `apps` entry: no plugin, keys in schema order, alphabetical position. Use [`app_add.py`](../scripts/app_add.py) ([service-bootstrap.md](../references/service-bootstrap.md)). With a facts file from step 3, pass `--app-facts`: it fills the chart source and the main image, so neither is asked.
 4. Render and audit against every rule except resource sizes. If anything fails, **stop and raise it**:
    - list the failing rules
-   - ask whether to fix it in the chart repo, or in this GitOps branch (the same branch, or a new branch plus a PR)
+   - if the issue is in the app's own chart `values.yaml` or GitOps values, ask whether to fix it in the chart repo, or in this GitOps branch (the same branch, or a new branch plus a PR)
+   - if the issue is a `helm-tpl-library` or `argocd-gitops-tpl-library` rendering defect or library logic bug, **do not** override library templates, add a `kustomized-helm` plugin, fall back to raw manifests, or use an external chart to keep things going — stop and tell the developer to report it to DevOps so the fix goes into the library
    - do not proceed until the user decides
 
 ### 6c. Manifests
