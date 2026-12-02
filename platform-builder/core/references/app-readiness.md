@@ -90,7 +90,11 @@ the service values and the main container's image from it.
 
    Watch it in the background, and report the pipeline link to the user.
 4. **If it fails:** report the failed job and its log tail, and stop. Fixing the project's CI
-   is a separate task: offer `platform audit <app-repo>`.
+   is a separate task: offer `platform audit <app-repo>`. If the failure is caused by a library
+   bug, script defect (for example in `Chart:Lint`), incorrect library configuration, or a
+   `tpl-library` rendering issue, **do not** override or hotfix it in the project, and do not
+   use external libraries or workarounds — it is a hard no at the project level; report the
+   defect to DevOps so it is fixed in the library.
 5. **If it succeeds:** run step 3 again and continue only when it exits 0.
 6. **If the user declines:** stop, and give the exact command to run themselves. Re-invoke the
    skill after the run.

@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.5.0] - 2026-12-02
+
+### Added
+
+- `platform-builder`: strict no-override and library-first rules forbidding project- or GitOps-level overrides of library functions, jobs, templates, scripts, or library-internal variables (allowing only project-specific inputs such as `Project:Build`, `Project:Unit:Test`, image/chart repo variables, workflow inputs, and Helm values), forbidding external library/chart/script workarounds, and requiring a hard stop and report to DevOps on library bugs or `tpl-library` rendering defects even after running a pipeline.
+- `terraform-module-consumer`: strict no-override and library-first rule restricting consumer stacks to project-specific inputs, forbidding `override.tf` / `_override.tf`, local module forks, inline managed `resource` workarounds, or external modules/scripts, and requiring a hard stop and report to DevOps on module or `terraform-modules` bugs even after running `validate`, `plan`, or a pipeline.
+
 ## [4.4.0] - 2026-11-30
 
 ### Changed

@@ -27,6 +27,12 @@ separate, versioned source repositories.
 
 The Skill requires module calls for managed resources, protects existing state
 keys, keeps secrets out of tracked configuration, and validates local changes.
-Plans run only on request for a named environment. It never applies
-infrastructure. If a required module capability is missing, the Skill reports
-the gap for module-builder work.
+Only project-specific consumer inputs (module inputs, environment locals, backends,
+and provider wiring) belong in the consumer repository: never override or fork
+module logic, never work around a module or library bug in the consumer stack (even
+after running `plan` or a pipeline), and never substitute external modules or
+workarounds to keep things going. Plans run only on request for a named
+environment. It never applies infrastructure. If a required module capability is
+missing or a module/library fails due to a bug or rendering defect, the Skill stops
+that part and directs the developer to report it to DevOps so the fix goes into the
+module library.

@@ -50,11 +50,33 @@ ref, or the equivalent guide of the project's own catalog.
 
 Follow the guide's layout for a new project; keep an existing project's layout,
 naming and file organization unless the user asks for a migration. Add module calls,
-never managed `resource` blocks, and leave unrelated existing resources alone. When
-no module provides a needed capability or output, report the exact gap for
-module-builder work and stop that part. Flag a state that would become too broad
-instead of silently splitting an existing one. Preserve existing backends, state
-keys and module addresses.
+never managed `resource` blocks, and leave unrelated existing resources alone. Flag a
+state that would become too broad instead of silently splitting an existing one.
+Preserve existing backends, state keys and module addresses.
+
+### Strict no-override & library-first rule
+
+- **Only configure project-specific consumer inputs.** Set module `source` with its
+  pinned revision, documented module input variables, environment `terragrunt.hcl`
+  inputs/locals, backend/state settings, and provider wiring. Never override, fork,
+  copy, or patch module logic, module defaults/functions, or library-internal variables
+  in the consumer repository (no `override.tf` / `_override.tf` files, no local copies
+  of module code, and no inline managed `resource` blocks to bypass or alter module
+  behavior).
+- **Hard NO on consumer-level fixes for module/library bugs — even after running
+  validation, `plan`, or a pipeline.** If `terraform validate`, `terragrunt`, `plan`,
+  or a CI pipeline fails because of a bug, incorrect config, or rendering/expression
+  defect in a module or in the module library (`terraform-modules`), **do not** override
+  or work around it in the consumer repository. Every bug fix, logic fix, standard fix,
+  and improvement belongs in the module library itself, never as a consumer override.
+- **Stop and report to DevOps.** When a module bug, rendering defect, or missing
+  capability/output blocks work, stop that part immediately and instruct the developer to
+  **report it to DevOps** (naming the module source, pinned release/ref, affected
+  input/output/resource, and error details).
+- **No alternative approaches or external modules/libraries.** Do not switch to external
+  or third-party Terraform Registry modules, external libraries, `null_resource` /
+  `terraform_data` / `local-exec` workarounds, or inline `resource` blocks to bypass a
+  library issue and keep things going.
 
 ## Safety
 

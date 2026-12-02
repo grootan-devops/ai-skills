@@ -3,7 +3,10 @@
 A deploy job runs in the **application project's** CI. For every environment it updates the
 chart version (and optionally the image) in the GitOps repository, then has the backend roll
 it out. The CI libraries ship one deploy template per backend; it is wired in as is, never
-replaced by a deploy script of our own.
+replaced by a deploy script of our own or an external library. If the deploy template fails
+due to a library bug, config error, or template issue (even after running a pipeline), never
+override `script:` or library logic in the project — stop and report it to DevOps so the fix
+goes into the library.
 
 Everything about the template comes from the CI library **at the release the project already
 pins**: its inputs, required CI variables and secrets, the rules that decide when it runs, and
