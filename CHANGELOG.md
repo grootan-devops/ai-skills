@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.7.0] - 2026-12-14
+
+### Changed
+
+- Updated [`go.opentelemetry.io/proto/otlp`](https://github.com/open-telemetry/opentelemetry-proto-go) from [`v1.11.1` to `v1.12.0`](https://app.renovatebot.com/package-diff?name=go.opentelemetry.io%2Fproto%2Fotlp&from=v1.11.1&to=v1.12.0)
+
 ## [4.6.0] - 2026-12-08
 
 ### Changed
