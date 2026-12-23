@@ -7,6 +7,11 @@ To upgrade, apply every section after your installed version up to the target, o
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns existing projects with the current standards) and **Verify**.
 
+## 4.8.1
+
+No migration is required. A project that was updated with an earlier release of `platform-builder` to gitlab-ci-library
+1.13.4, 1.13.5 or 1.13.6 runs `platform audit` once: the steps of those releases were not shown.
+
 ## 4.8.0
 
 No migration is required. This release only updates dependencies.

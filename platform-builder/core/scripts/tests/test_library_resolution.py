@@ -89,6 +89,19 @@ class LibraryResolutionTests(unittest.TestCase):
         self.assertEqual(chain, ["1.1.0", "v1.1.5", "1.2.0"])
         self.assertEqual(dict(libraries.migration_chain(res, "1.1.0"))["1.2.0"], "Notes for 1.2.0.")
 
+    def test_migration_headings(self):
+        # Every form the CI libraries' own migration check accepts.
+        headings = {"1.0.1": "1.0.1", "1.0.2": "[1.0.2]", "1.1.0": "[1.0.2...1.1.0] - 2026-01-01",
+                    "1.2.0": "[v1.1.0...v1.2.0]", "2.0.0": "[1...2]"}
+        with tempfile.TemporaryDirectory() as directory:
+            guide = Path(directory) / "MIGRATION.md"
+            guide.write_text("# Migration Guide\n\n" + "".join(
+                f"## {heading}\n\nNotes for {version}.\n\n" for version, heading in headings.items())
+                + "## Older releases\n\nNot a release.\n", encoding="utf-8")
+            sections = dict(libraries.migration_sections(guide, [*headings, "3.0.0"]))
+        self.assertEqual(sections.pop("3.0.0"), "")
+        self.assertEqual(sections, {version: f"Notes for {version}." for version in headings})
+
     def test_a_pin_behind_the_latest_release_is_read_and_noted(self):
         res = self.resolve("1.1.0")
         self.assertTrue(res.ok, res.error)
@@ -165,6 +178,31 @@ class PrecedenceTests(unittest.TestCase):
         # An upgrade keeps the configured mirror but moves it to the latest release.
         spec, origin = libraries.resolve_spec("gitlab-ci-library", self.repo, {}, pinned="1.10.0", latest=True)
         self.assertEqual(spec, f"https://example.com/mirror.git@{libraries.LATEST}")
+
+    def test_a_web_url_names_its_ref(self):
+        source = libraries.parse_source("https://github.com/grootan-devops/github-ci-library/tree/docs/1.2.0")
+        self.assertEqual(source.ref, "docs/1.2.0")
+
+    def test_an_unqualified_url_reads_the_remote_default_branch(self):
+        commands = []
+
+        def git(args, *_, **__):
+            commands.append(args)
+            return subprocess.CompletedProcess(args, 0, "origin/release/main\n" if "symbolic-ref" in args else "")
+
+        with patch.object(libraries, "_git", side_effect=git):
+            libraries._clone(libraries.parse_source("https://example.com/library.git"), self.repo, False)
+        self.assertIn(["-C", str(self.repo), "reset", "--hard", "origin/release/main"], commands)
+
+    def test_a_local_source_is_read_in_place_and_takes_no_ref(self):
+        (self.repo / "README.md").write_text("# Library\n")
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs" / "workflow-map.json").write_text('{"schema": 1}\n')
+        with patch.object(libraries, "_describe_local") as describe:
+            self.assertEqual(libraries.resolve_one("github-ci-library", str(self.repo), "test").path, str(self.repo.resolve()))
+            describe.reset_mock()
+            self.assertFalse(libraries.resolve_one("github-ci-library", f"{self.repo}@dev", "test").ok)
+            describe.assert_not_called()
 
     def test_a_chart_library_is_read_only_for_a_repository_with_a_chart(self):
         with patch.object(libraries, "resolve_one",

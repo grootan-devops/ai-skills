@@ -59,6 +59,11 @@ def set_platform(name: str) -> None:
 def _image_remedy(suggested: str) -> str:
     return _IMAGE_REMEDY[_PLATFORM].format(suggested=suggested)
 
+def _dockerfile_image_remedy(suggested: str) -> str:
+    """The CI library passes the proxy prefix to `docker build` with its trailing slash."""
+    return _image_remedy(suggested.replace("_IMAGE_PREFIX}/", "_IMAGE_PREFIX}"))
+
+
 def _load_trusted_registries() -> set:
     """Registry prefixes exempt from the dependency-proxy rule.
 
@@ -814,7 +819,8 @@ def check_dockerfile(df_file: Path, shape: Optional[str] = None) -> List[Finding
                     break
             # A reference assembled from ARG fragments is judged whole, once resolved;
             # a bare `${VAR}` reference is judged on its ARG line instead.
-            if image_token and "$" in image_token and not re.fullmatch(r"\$\{?[A-Za-z_]\w*\}?", image_token):
+            # The proxy prefix is empty outside CI, so a reference that starts with it stays as it is.
+            if image_token and "$" in image_token and "CI_DEPENDENCY_PROXY" not in image_token and not re.fullmatch(r"\$\{?[A-Za-z_]\w*\}?", image_token):
                 resolved = _resolved(image_token)
                 image_token = resolved if "$" not in resolved else image_token
             if image_token:
@@ -823,7 +829,7 @@ def check_dockerfile(df_file: Path, shape: Optional[str] = None) -> List[Finding
                     proxy_reported.add(line_no)
                     findings.append(Finding(
                         "P1", "Unproxied External Image", f"{df_file.name}:{line_no}",
-                        f"Dockerfile base image '{image_token}' pulls from an external registry without cache. " + _image_remedy(suggested)
+                        f"Dockerfile base image '{image_token}' pulls from an external registry without cache. " + _dockerfile_image_remedy(suggested)
                     ))
 
         if stripped.upper().startswith("ARG "):
@@ -846,7 +852,7 @@ def check_dockerfile(df_file: Path, shape: Optional[str] = None) -> List[Finding
                         if unproxied:
                             findings.append(Finding(
                                 "P1", "Unproxied External Image", f"{df_file.name}:{line_no}",
-                                f"ARG '{var_name.strip()}' default image '{var_val.strip()}' pulls from an external registry without cache. " + _image_remedy(suggested)
+                                f"ARG '{var_name.strip()}' default image '{var_val.strip()}' pulls from an external registry without cache. " + _dockerfile_image_remedy(suggested)
                             ))
                     raw_val = var_val.strip().strip("'\"")
                     is_enterprise = any(raw_val == r or raw_val.startswith(r + "/") for r in TRUSTED_INTERNAL_REGISTRIES) or (
