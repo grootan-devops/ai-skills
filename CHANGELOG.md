@@ -7,6 +7,10 @@ this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [4.8.1] - 2026-12-23
 
+### Changed
+
+- CI calls the github-ci-library 1.11.2 reusable workflows instead of 1.9.4.
+
 ### Fixed
 
 - `platform-builder`: `platform update` reads the migration steps of releases whose `MIGRATION.md` heading is `## [previous...current]` or `## [current]`, with or without a date. It found only `## x.y.z` and reported the others as releases without a section, which hid the steps of gitlab-ci-library 1.13.4 to 1.13.6.
