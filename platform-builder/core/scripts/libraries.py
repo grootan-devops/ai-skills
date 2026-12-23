@@ -675,6 +675,11 @@ def versions_between(path: Path, current: Optional[str], target: Optional[str],
             if (cur is None or _semver_key(t) > cur) and _semver_key(t) <= tgt]
 
 
+#: `## 1.2.3`, `## [1.2.3]`, `## [1.2.2...1.2.3]` and, for a whole major, `## [1...2]`, each with
+#: an optional date: the headings the CI libraries' migration check accepts.
+_MIGRATION_HEADING = re.compile(r"\[?(?:v?[\d.]+\.{3})?v?(\d+(?:\.\d+\.\d+)?)\]?(?:\s+-\s.*)?")
+
+
 def migration_sections(migration_md: Path, versions: List[str]) -> List[tuple]:
     """(version, body) for each requested version, in the order given.
 
@@ -694,9 +699,11 @@ def migration_sections(migration_md: Path, versions: List[str]) -> List[tuple]:
     for line in lines:
         if line.startswith("## "):
             head = line[3:].strip()
-            current = head.lstrip("v") if _semver_key(head) else None
+            heading = _MIGRATION_HEADING.fullmatch(head)
+            current = heading.group(1) if heading else None
             if current:
-                bodies[current] = []
+                current += "" if "." in current else ".0.0"
+                bodies.setdefault(current, [])
             continue
         if current is not None:
             bodies[current].append(line)

@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.8.1] - 2026-12-23
+
+### Fixed
+
+- `platform-builder`: `platform update` reads the migration steps of releases whose `MIGRATION.md` heading is `## [previous...current]` or `## [current]`, with or without a date. It found only `## x.y.z` and reported the others as releases without a section, which hid the steps of gitlab-ci-library 1.13.4 to 1.13.6.
+- `platform-builder`: a GitLab Dockerfile that starts its base image with `${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}` and gives that `ARG` an empty default is no longer reported as "Unproxied External Image". The suggested reference has no slash after the prefix, because the CI library passes the prefix with one.
+
 ## [4.8.0] - 2026-12-15
 
 ### Changed

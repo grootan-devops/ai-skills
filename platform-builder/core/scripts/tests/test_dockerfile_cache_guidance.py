@@ -61,6 +61,19 @@ class DockerfileCacheGuidanceTests(unittest.TestCase):
         arg_findings = [f for f in findings if f.category == "Missing Default Base Image in ARG"]
         self.assertEqual(len(arg_findings), 0)
 
+    def test_gitlab_dockerfile_proxy_prefix(self):
+        body = "COPY . /app\nUSER 10001:10001\n"
+        prefix = "${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}"
+        for arg in ("ARG CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX=\n", "ARG CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX\n"):
+            findings = self.findings_for("gitlab", f"{arg}FROM {prefix}python:3.14-slim\n{body}")
+            self.assertNotIn("Unproxied External Image", [f.category for f in findings])
+
+        findings = self.findings_for("gitlab", f"FROM python:3.14-slim\n{body}")
+        unproxied = [f for f in findings if f.category == "Unproxied External Image"]
+        self.assertEqual(len(unproxied), 1)
+        # The library passes the prefix with a trailing slash; a second one is an invalid reference.
+        self.assertIn(f"{prefix}python:3.14-slim", unproxied[0].message)
+
 
 if __name__ == "__main__":
     unittest.main()
