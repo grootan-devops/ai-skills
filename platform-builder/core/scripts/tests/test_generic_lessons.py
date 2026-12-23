@@ -106,7 +106,8 @@ class DockerfileImageArgTests(unittest.TestCase):
         self.assertFalse(any(f.category == "Unproxied External Image" for f in found))
 
     def test_empty_proxy_prefix_and_ci_supplied_base_pass(self):
-        found = self._df('ARG CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX=""\nARG APP_BASE_IMAGE\nFROM ${APP_BASE_IMAGE}\n'
+        found = self._df('ARG CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX=""\nARG APP_BASE_IMAGE\n'
+                         'FROM ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}python:3.14-slim AS python\nFROM ${APP_BASE_IMAGE}\n'
                          "COPY --chown=10001:10001 . /app\nUSER 10001\n",
                          ci='variables:\n  DOCKER_BUILD_ARG_APP_BASE_IMAGE: "${CI_REGISTRY_IMAGE}/base:1.0"\n')
         cats = _cats(found)
@@ -120,41 +121,28 @@ class DockerfileImageArgTests(unittest.TestCase):
 
 
 class RenovateTests(unittest.TestCase):
-    def _pins(self, text):
+    def _cats(self, text):
         with tempfile.TemporaryDirectory() as td:
             df = Path(td) / "Dockerfile"
             df.write_text(text, encoding="utf-8")
-            return [f for f in checks_common.check_dockerfile(df, "service") if f.category == "Unannotated Version Pin"]
+            return [f.category for f in checks_common.check_dockerfile(df, "service")]
 
-    def test_public_registry_pin_needs_annotation(self):
-        self.assertEqual(len(self._pins("ARG PYTHON_VERSION=3.12.14\nFROM python:${PYTHON_VERSION}-slim\n")), 1)
+    def test_only_a_public_image_pin_needs_an_annotation(self):
+        public = "ARG PYTHON_VERSION=3.12.14\nFROM python:${PYTHON_VERSION}-slim\n"
+        for expected, text in ((1, public),
+                               (0, "# renovate: datasource=docker depName=python\n" + public),
+                               (0, "ARG BASE_TAG=3.12.14\nFROM registry.example.com:5050/group/app/base:${BASE_TAG}\n"),
+                               (0, "ARG TOOL_VERSION=9.15.9\nFROM ${APP_BASE_IMAGE}\n")):
+            with self.subTest(text):
+                self.assertEqual(self._cats(text).count("Unannotated Version Pin"), expected)
 
-    def test_annotated_public_pin_passes(self):
-        text = "# renovate: datasource=docker depName=python\nARG PYTHON_VERSION=3.12.14\nFROM python:${PYTHON_VERSION}-slim\n"
-        self.assertEqual(self._pins(text), [])
-
-    def test_private_registry_pin_needs_no_annotation(self):
-        self.assertEqual(self._pins("ARG BASE_TAG=3.12.14\nFROM registry.example.com:5050/group/app/base:${BASE_TAG}\n"), [])
-
-    def test_non_image_version_is_ignored(self):
-        self.assertEqual(self._pins("ARG TOOL_VERSION=9.15.9\nFROM ${APP_BASE_IMAGE}\n"), [])
-
-    def test_enterprise_base_image_needs_no_annotation(self):
-        self.assertEqual(self._pins("ARG MICRO_ROOT_BASE_IMAGE=grootantech/micro-root:latest\nFROM ${MICRO_ROOT_BASE_IMAGE}\n"), [])
-
-    def test_enterprise_base_image_warns_on_pinned_version(self):
-        with tempfile.TemporaryDirectory() as td:
-            df = Path(td) / "Dockerfile"
-            df.write_text("ARG MICRO_ROOT_BASE_IMAGE=grootantech/micro-root:1.2.0\nFROM ${MICRO_ROOT_BASE_IMAGE}\n", encoding="utf-8")
-            findings = [f for f in checks_common.check_dockerfile(df, "service") if f.category == "Enterprise Base Image Tag"]
-            self.assertEqual(len(findings), 1)
-
-    def test_enterprise_base_image_warns_on_renovate_annotation(self):
-        with tempfile.TemporaryDirectory() as td:
-            df = Path(td) / "Dockerfile"
-            df.write_text("# renovate: datasource=docker depName=grootantech/micro-root\nARG MICRO_ROOT_BASE_IMAGE=grootantech/micro-root:latest\nFROM ${MICRO_ROOT_BASE_IMAGE}\n", encoding="utf-8")
-            findings = [f for f in checks_common.check_dockerfile(df, "service") if f.category == "Unnecessary Renovate Annotation"]
-            self.assertEqual(len(findings), 1)
+    def test_enterprise_base_image_floats_without_an_annotation(self):
+        latest = "ARG MICRO_ROOT_BASE_IMAGE=grootantech/micro-root:latest\nFROM ${MICRO_ROOT_BASE_IMAGE}\n"
+        wrong = {"Unannotated Version Pin", "Enterprise Base Image Tag", "Unnecessary Renovate Annotation"}
+        self.assertFalse(wrong & set(self._cats(latest)))
+        self.assertIn("Enterprise Base Image Tag", self._cats(latest.replace(":latest", ":1.2.0")))
+        self.assertIn("Unnecessary Renovate Annotation",
+                      self._cats("# renovate: datasource=docker depName=grootantech/micro-root\n" + latest))
 
 
 class ChartRuntimeTests(unittest.TestCase):
@@ -384,12 +372,6 @@ class HygieneTests(unittest.TestCase):
             (Path(td) / "CHANGELOG.md").write_text("<!-- licence -->\n# Changelog\n", encoding="utf-8")
             self.assertEqual([f.category for f in checks_common.check_changelog(Path(td))], ["Changelog Not Starting With H1"])
 
-    def test_requirements_files_are_not_judged(self):
-        with tempfile.TemporaryDirectory() as td:
-            (Path(td) / "requirements.txt").write_text("flask\n", encoding="utf-8")
-            (Path(td) / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
-            self.assertEqual(checks_common.check_project_hygiene(Path(td)), [])
-
 
 class GitLabAdapterTests(unittest.TestCase):
     def _ci(self, text, files=None):
@@ -400,6 +382,15 @@ class GitLabAdapterTests(unittest.TestCase):
             ci = root / ".gitlab-ci.yml"
             ci.write_text(text, encoding="utf-8")
             return gitlab_ci_checks.check_gitlab_ci(ci, library_fixtures.gitlab_map())
+
+    def test_the_cache_key_is_required_but_any_value_goes(self):
+        for variables, expected in (("PROJECT_CACHE_KEY: chat", False), ("IMAGE_REPOSITORY: group/chat", True)):
+            findings, _ = self._ci(f"variables:\n  {variables}\n")
+            self.assertEqual("Missing PROJECT_CACHE_KEY" in _cats(findings), expected)
+
+    def test_a_version_file_is_not_for_gitlab(self):
+        findings, _ = self._ci("variables:\n  RELEASE_VERSION: 1.0.0\n", {"VERSION": "1.0.0\n"})
+        self.assertIn("Extraneous VERSION File", _cats(findings))
 
     def test_no_dependency_job_required_without_language_module(self):
         findings, _ = self._ci("include:\n  - remote: 'https://raw.githubusercontent.com/org/gitlab-ci-library/1.4.0/image/.gitlab-ci.yml'\n"

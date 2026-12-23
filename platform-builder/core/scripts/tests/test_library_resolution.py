@@ -179,6 +179,31 @@ class PrecedenceTests(unittest.TestCase):
         spec, origin = libraries.resolve_spec("gitlab-ci-library", self.repo, {}, pinned="1.10.0", latest=True)
         self.assertEqual(spec, f"https://example.com/mirror.git@{libraries.LATEST}")
 
+    def test_a_web_url_names_its_ref(self):
+        source = libraries.parse_source("https://github.com/grootan-devops/github-ci-library/tree/docs/1.2.0")
+        self.assertEqual(source.ref, "docs/1.2.0")
+
+    def test_an_unqualified_url_reads_the_remote_default_branch(self):
+        commands = []
+
+        def git(args, *_, **__):
+            commands.append(args)
+            return subprocess.CompletedProcess(args, 0, "origin/release/main\n" if "symbolic-ref" in args else "")
+
+        with patch.object(libraries, "_git", side_effect=git):
+            libraries._clone(libraries.parse_source("https://example.com/library.git"), self.repo, False)
+        self.assertIn(["-C", str(self.repo), "reset", "--hard", "origin/release/main"], commands)
+
+    def test_a_local_source_is_read_in_place_and_takes_no_ref(self):
+        (self.repo / "README.md").write_text("# Library\n")
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs" / "workflow-map.json").write_text('{"schema": 1}\n')
+        with patch.object(libraries, "_describe_local") as describe:
+            self.assertEqual(libraries.resolve_one("github-ci-library", str(self.repo), "test").path, str(self.repo.resolve()))
+            describe.reset_mock()
+            self.assertFalse(libraries.resolve_one("github-ci-library", f"{self.repo}@dev", "test").ok)
+            describe.assert_not_called()
+
     def test_a_chart_library_is_read_only_for_a_repository_with_a_chart(self):
         with patch.object(libraries, "resolve_one",
                           side_effect=lambda name, spec, origin, **_: libraries.Resolved(name, spec, origin, "git")):

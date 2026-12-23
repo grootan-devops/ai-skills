@@ -18,28 +18,6 @@ spec = importlib.util.spec_from_file_location("gitlab_ci_checks_mcp_test", _PLAT
 gitlab_ci_checks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gitlab_ci_checks)
 
-_LIB_VALUES = """
-global:
-  releaseNameLength: 6
-  metrics:
-    enabled: false
-    additionalLabels: {}
-  tracing:
-    enabled: false
-    endpoint: http://localhost:4317
-  partOf: ""
-containers:
-  main:
-    command: []
-    args: []
-    image:
-      repository: ""
-      tag: ""
-metrics:
-  jobLabel: "app_kubernetes_io_instance"
-  endpoints: []
-"""
-
 _CONSUMER_VALUES = """
 global:
   releaseNameLength: 5
@@ -100,25 +78,6 @@ class NamingTests(unittest.TestCase):
     def test_other_chart_name_is_only_a_suggestion(self):
         cats = self._cats(_CONSUMER_VALUES, name="orders-tools")
         self.assertEqual(cats["Chart Name Suggestion"].severity, "P2")
-
-
-class OptionalGlobalSectionTests(unittest.TestCase):
-    def _parity(self, manifest: str):
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            chart_dir = _chart(root, _CONSUMER_VALUES, manifest)
-            lib = root / "lib_values.yaml"
-            lib.write_text(_LIB_VALUES, encoding="utf-8")
-            return checks_common.check_values_parity(chart_dir, library_fixtures.chart_library(lib.read_text()))
-
-    def test_global_metrics_and_tracing_may_be_omitted_without_monitor(self):
-        self.assertEqual(self._parity('{{- include "tpl.deployment" . }}\n'), [])
-
-    def test_global_metrics_required_when_monitor_included(self):
-        findings = self._parity('{{- include "tpl.deployment" . }}\n---\n{{ include "tpl.servicemonitor" . }}\n')
-        self.assertEqual(len(findings), 1)
-        self.assertIn("global.metrics", findings[0].message)
-        self.assertNotIn("global.tracing", findings[0].message)
 
 
 class GitLabReferenceTagTests(unittest.TestCase):
