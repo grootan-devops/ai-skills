@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.8.2] - 2026-12-25
+
+### Changed
+
+- CI calls the github-ci-library 2.1.0 reusable workflows instead of 1.11.2.
+- Updated [`grootantech/toolkit`](https://github.com/grootan-devops/toolkit) from `2.5.0` to `2.6.0`
+- `.gitleaks.toml` is in the format of Betterleaks 2, which the new toolkit runs. The exceptions are the same.
+
 ## [4.8.1] - 2026-12-23
 
 ### Changed

@@ -8,22 +8,20 @@
 # Scoped to the three files that teach the pattern, and to that one rule: a real credential
 # in any other file, or under any other rule, still fails the scan.
 
+filter = '''
+// Credential-shaped URLs in documentation that teaches the pattern
+(finding.rule_id in ["generic-credential-uri"] && matchesAny(attributes["path"] ?? "", [
+  `platform-builder/core/references/security-core\.md$`,
+  `platform-builder/SKILL\.md$`,
+  `platform-builder/core/scripts/checks_common\.py$`,
+]))
+
+// Fake credentials the observability tests plant so the audit and receiver must flag them
+|| (finding.rule_id in ["generic-api-key", "jwt"] && matchesAny(attributes["path"] ?? "", [
+  `observability-builder/scripts/tests/test_audit\.py$`,
+  `observability-builder/scripts/tests/test_conformance\.py$`,
+]))
+'''
+
 [extend]
 useDefault = true
-
-[[allowlists]]
-description = "Credential-shaped URLs in documentation that teaches the pattern"
-targetRules = ["generic-credential-uri"]
-paths = [
-  '''platform-builder/core/references/security-core\.md$''',
-  '''platform-builder/SKILL\.md$''',
-  '''platform-builder/core/scripts/checks_common\.py$''',
-]
-
-[[allowlists]]
-description = "Fake credentials the observability tests plant so the audit and receiver must flag them"
-targetRules = ["generic-api-key", "jwt"]
-paths = [
-  '''observability-builder/scripts/tests/test_audit\.py$''',
-  '''observability-builder/scripts/tests/test_conformance\.py$''',
-]
