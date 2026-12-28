@@ -54,6 +54,7 @@ resource:                                    # who is sending; shared by every s
     k8s.namespace.name: "${K8S_NAMESPACE_NAME:-}"   # empty values are dropped (local runs)
     k8s.pod.name: "${K8S_POD_NAME:-}"
     k8s.node.name: "${K8S_NODE_NAME:-}"
+    k8s.container.name: "${K8S_CONTAINER_NAME:-}"   # set by the chart: no downward-API field
     k8s.cluster.name: "${K8S_CLUSTER_NAME:-}"       # optional: several clusters, one backend;
                                                     #   set by the chart per cluster
 

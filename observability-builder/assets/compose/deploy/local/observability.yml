@@ -1,0 +1,30 @@
+# For docker-compose.grafana.yaml: everything on. The section `observability` of chart/values.yaml shows all
+# settings with their defaults.
+version: 1
+
+resource:
+  service:
+    name: "${OBS_SERVICE_NAME}"
+    namespace: commerce
+    version: local
+  environment: local
+
+tracing:
+  enabled: true
+  exporter:
+    endpoint: http://alloy:4317                     # private hop: the network of this stack
+
+metrics:
+  prometheus:
+    host: 0.0.0.0                                   # scraped by Alloy
+
+profiling:
+  enabled: true
+  exporter:
+    endpoint: http://alloy:4040                     # private hop: the network of this stack
+
+rum:
+  enabled: true
+  transport: proxy
+  endpoint: /telemetry/faro/collect
+  upstream: http://alloy:12347/collect              # private hop: the network of this stack

@@ -19,7 +19,9 @@ Pyroscope protocol or as OTLP profiles, through the collector by default.
    (C): `k8s_namespace_name`, `k8s_pod_name`, `k8s_node_name` and `k8s_cluster_name` on
    Kubernetes; `cloud_*`, `aws_ecs_*`, `faas_*` and `gcp_cloud_run_job_*` on ECS, Fargate,
    Lambda and Cloud Run; `host_name` and `container_id` on a VM or plain Docker. Empty values
-   are left out. The R and O resource rows (`telemetry_*`, `process_runtime_*`, `os_type`) are
+   are left out. On Kubernetes the same values are set a second time as `namespace`, `pod` and
+   `container`, the names that scraped metrics, pod logs and Grafana's links use; the container's
+   name comes from the chart's `K8S_CONTAINER_NAME`. The R and O resource rows (`telemetry_*`, `process_runtime_*`, `os_type`) are
    never set as labels by the module (P): identity is enough
    ([data-model.md](../data-model.md#profile-labels)). Labels a profiler adds of its own stay
    as they are: the SDK is never patched to remove them ([sdk-notes.md](../sdk-notes.md)).
@@ -88,6 +90,17 @@ Samples get the `span_id` and `trace_id` of the span they ran under (an integrat
 | Java | `io.pyroscope:otel`'s `PyroscopeOtelSpanProcessor` on the SDK tracer provider; the ids reach pprof through the JFR-to-pprof exporter | every server; root spans only by default, every span (`setRootSpanOnly(false)`) where a request moves threads, as on Quarkus (Vert.x event loop, then a worker) |
 | Node.js | the module's labels: its heavy-section helper adds the active span's ids next to `controller` (`setLabels` or `wrapWithLabels`, synchronous only) | the labelled heavy sections. Pyroscope has no Node.js span profiles: its labels have no async context, so they can't follow a request across `await` |
 
+What to expect from the trace-to-profile link, so a missing one isn't taken for a broken set-up:
+
+- **A request's first span only.** The integration marks the local root span
+  (`pyroscope.profile.id`), so child spans have no link; only Java can label every span
+  (`setRootSpanOnly(false)`).
+- **Often empty for short or IO-bound requests.** A CPU profile has samples only for time on the
+  CPU: at 100 samples a second a request of a few milliseconds may get none, and one that waits
+  on a database or another service gets few.
+- **Grafana needs `tracesToProfiles`** on the Tempo data source
+  ([backends/grafana.md](../backends/grafana.md#trace-to-profile)); the labels alone add no link.
+
 The ids are unbounded, so turn the integration on only for a backend that indexes them apart
 from its labels. Check how the backend stores sample labels first; where it would turn them into
 series labels, leave span profiles out.
@@ -119,6 +132,7 @@ Profile labels, static and dynamic, are defined in
 | application name | static | M | `service.name` |
 | `service_namespace`, `service_version`, `deployment_environment_name` | static | M | the resource, set once when the profiler starts |
 | platform rows: `k8s_*`, `cloud_*`, `aws_ecs_*`, `faas_*`, `gcp_cloud_run_job_*`, `host_name`, `container_id` | static | C, when the resource has them | the resource, set once when the profiler starts |
+| `namespace`, `pod`, `container` | static | C, Kubernetes | the same resource values as `k8s_namespace_name`, `k8s_pod_name`, `k8s_container_name` |
 | R and O resource rows: `telemetry_*`, `process_runtime_*`, `os_type` | static | P | never set by the module |
 | `controller` | dynamic | C, code wrapped as a profiled hot path | the labels wrapper on heavy code |
 | `operation` | dynamic | O, a bounded name inside a controller | the labels wrapper |

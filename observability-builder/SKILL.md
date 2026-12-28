@@ -1,17 +1,18 @@
 ---
 name: observability-builder
 description: >-
-  Add end-to-end observability to any service or web frontend: access logs, structured app logs,
-  OpenTelemetry traces with nested function spans, Prometheus ops metrics, error logs, Pyroscope
-  profiling, browser RUM with Grafana Faro (web vitals, errors, sessions, user actions, traces
-  into the API), and LLM, agent, RAG, MCP and A2A telemetry (spend per user or team, in Langfuse),
-  from one observability.yml for any language, framework, platform or OTLP backend; and audit
+  Add end-to-end observability to any service or web frontend: access logs, app logs,
+  OpenTelemetry traces with function spans, metrics and dashboards, error logs, Pyroscope
+  profiling, browser RUM with Grafana Faro, and LLM, agent, RAG, MCP and A2A telemetry (spend
+  per user or team, in Langfuse), from one observability.yml for any language, framework,
+  platform or OTLP backend, with its Helm values, schema and Docker Compose wiring; and audit
   existing telemetry for unsafe capture. Use whenever someone asks to add, fix or standardise
   observability, OpenTelemetry, tracing, logging, metrics, profiling, APM, RUM, frontend or
   real-user monitoring, Faro or LLM monitoring, to send telemetry to Grafana, Loki, Tempo,
   Prometheus, Pyroscope, Dynatrace, New Relic or Langfuse, to replace vendor APM or RUM SDKs, or
-  to check telemetry for leaked secrets, PII or prompts. Not for Helm charts, Dockerfiles or CI
-  (platform-builder), Langfuse prompt or dataset management, or installing a collector.
+  to check telemetry for leaked secrets, PII or prompts. Not for other chart, Dockerfile or CI
+  work (platform-builder), Langfuse prompt or dataset management, or installing a collector in
+  a cluster.
 ---
 
 # Observability Builder
@@ -22,8 +23,8 @@ Everything it needs is in this folder:
 | Folder | What it holds |
 | --- | --- |
 | `references/` | The standard (what every service emits and how it must behave) and the two workflows. [references/README.md](./references/README.md) is the index. |
-| `assets/` | `observability.schema.json`, the JSON Schema for `observability.yml`; `java/PprofExporter.java`, a template that uploads the Java profiler's JFR as pprof ([sdk-notes](references/sdk-notes.md#java)); tested Langfuse pieces (`js/`, `go/`, `java/langfuse`); the browser RUM pieces for Grafana Faro (`js/faro`); a starter RUM dashboard (`grafana/rum-dashboard.json`) |
-| `scripts/` | Stack detection, yml validation, the safety audit, API contract comparison, the overhead tests (service and browser), port holding, a local telemetry receiver (with Faro and Langfuse stand-ins) and a model-provider stub |
+| `assets/` | `observability.schema.json`, the JSON Schema for `observability.yml`; `java/PprofExporter.java`, a template that uploads the Java profiler's JFR as pprof ([sdk-notes](references/sdk-notes.md#java)); tested Langfuse pieces (`js/`, `go/`, `java/langfuse`); the browser RUM pieces for Grafana Faro (`js/faro`); a starter RUM dashboard (`grafana/rum-dashboard.json`) and the generic Python + HTTP service dashboard (`grafana/python-http-service-dashboard.json`); the Helm chart pieces (`helm/`) and the local Grafana stack for Docker Compose (`compose/`) |
+| `scripts/` | Stack detection, yml validation, the safety audit, API contract comparison, the overhead tests (service and browser), port holding, the per-service dashboard builder, a local telemetry receiver (with Faro and Langfuse stand-ins) and a model-provider stub |
 
 The skill ships no per-framework templates on purpose: frameworks and SDKs change faster than
 any template, so research the project's language, framework and libraries at run time from
@@ -64,9 +65,12 @@ project's package manager before adding anything.
 - **The project's own rules come first.** Read its `AGENTS.md`, `CONTRIBUTING.md` and README
   before editing and follow them (env loading, logging helpers, error helpers, test commands).
   They encode lessons the standard can't know.
-- **Stay in scope:** application code, `observability.yml` and the dependency manifest.
-  Charts, Dockerfiles and CI belong to platform-builder — hand them over as an exact list
-  ([references/charts.md](./references/charts.md)) instead of editing them.
+- **Stay in scope:** application code, `observability.yml`, the dependency manifest, the
+  dashboards under `deploy/grafana/`, and the observability parts of the Helm chart and Compose
+  files the project has: values and schema, the observability template and monitor, the
+  telemetry env, port and mount, role guards, and the local Grafana stack
+  ([references/charts.md](./references/charts.md)). Everything else in a chart, and Dockerfiles
+  and CI, belong to platform-builder: hand those over as an exact list.
 - **Safe by construction.** Write instrumentation that never captures secrets, raw bodies in
   spans, IDs as metric labels, unmasked emails in URL paths, values in log messages or unapproved
   baggage (an allow-list of at most 8 keys and 512 bytes)
@@ -97,6 +101,10 @@ project's package manager before adding anything.
 - **Preserve contracts.** Keep error response bodies, routes and status codes. Ask before any
   breaking change (log or access-log format, metric names, removing a vendor SDK) and write a
   migration note.
+- **Every service shows its runtime and gets a dashboard.** Each role exports its stack's process
+  and runtime metrics, and ships `deploy/grafana/` JSON built from its own scrape: one per role
+  where an application runs as several
+  ([references/backends/grafana.md](./references/backends/grafana.md#service-dashboards)).
 - **Leverage, then enforce.** Use the framework's built-in observability when it exists, never
   add a second source for the same signal, and add what the built-in lacks.
 - **Research before adding a dependency:** framework built-in → official OpenTelemetry
@@ -129,6 +137,7 @@ python3 scripts/validate.py <project>/observability.yml   # schema check (bundle
 python3 scripts/audit.py <project> --module <observability-module-path>
 python3 scripts/contract.py record|compare --base <url> --requests <file> ...   # API responses before vs after
 python3 scripts/hold_port.py <port>                        # take a port on every address
+python3 scripts/dashboard.py <scrape> --service <name> --language <lang> --out <project>/deploy/grafana/<name>-<lang>.json
 python3 scripts/overhead.py --help                         # overhead test: telemetry on vs OTEL_SDK_DISABLED=true, against the budget
 node scripts/rum_overhead.mjs --help                       # browser overhead: RUM on vs off (Playwright from the project)
 uv run --no-project --with grpcio --with opentelemetry-proto --with protobuf --with pyyaml \
@@ -140,8 +149,8 @@ Also run the project's own build and tests before and after the change where the
 compared suite by suite, and run the app against the receiver: only a real connection shows
 whether exports arrive (instrument step 7). Report: the skill version (the ai-skills release
 it was installed from, as `scripts/update_check.py` printed it), files
-changed, dependencies with versions and sources, the answers used, handoffs for
-platform-builder, the migration note, functions skipped by the wrappers and open
+changed, the dashboard files, dependencies with versions and sources, the answers used, the
+deployment handoff and any handoffs for platform-builder, the migration note, functions skipped by the wrappers and open
 observability risks (never security or code issues outside telemetry: other review layers
 own those), plus the telemetry inventory in
 [instrument step 8](./references/instrument.md#8-report): metrics and labels, logging that

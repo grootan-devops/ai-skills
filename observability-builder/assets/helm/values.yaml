@@ -1,0 +1,247 @@
+# Observability blocks of chart/values.yaml, to merge into the chart's own keys (references/charts.md).
+# `global.observability` is where each signal goes and whether it is on, set per environment;
+# `observability` is how this application emits. Only logs are on by default.
+global:
+  observability:
+    # -- Cluster name attached as `k8s.cluster.name` on telemetry resources.
+    # @section -- Observability Settings
+    cluster: ""
+    # -- Deployment environment name for `deployment.environment.name`. Defaults to the release namespace when empty.
+    # @section -- Observability Settings
+    environment: ""
+    otlp:
+      # -- Address of Grafana Alloy or another OTLP collector. `http://` only inside the cluster.
+      # @section -- Observability Settings
+      endpoint: "http://alloy.observability.svc.cluster.local:4317"
+      # -- OTLP transport protocol: `grpc` or `http/protobuf`.
+      # @section -- Observability Settings
+      protocol: grpc
+      # -- OTLP payload compression: `gzip` or `none`.
+      # @section -- Observability Settings
+      compression: gzip
+      # -- Disable TLS for an OTLP endpoint without a URL scheme (`http://` or `https://`).
+      # @section -- Observability Settings
+      insecure: false
+      # -- Extra headers sent to the OTLP collector (e.g., `authorization: "${file:/var/run/secrets/observability/authorization}"`).
+      # @section -- Observability Settings
+      headers: {}
+    metrics:
+      # -- Serve `/metrics` and create a PodMonitor, for Prometheus Operator or Grafana Alloy.
+      # @section -- Observability Settings
+      enabled: false
+      # -- Labels that your Prometheus selects monitors by.
+      # @section -- Observability Settings
+      additionalLabels: {}
+    tracing:
+      # -- Send traces to `global.observability.otlp.endpoint`.
+      # @section -- Observability Settings
+      enabled: false
+      sampler:
+        # -- Trace sampler name (e.g., `parentbased_traceidratio`).
+        # @section -- Observability Settings
+        type: parentbased_traceidratio
+        # -- Share of the traces to keep, 0.0 to 1.0.
+        # @section -- Observability Settings
+        ratio: 1.0
+    logging:
+      # -- Console log format: `json` or `plain`.
+      # @section -- Observability Settings
+      format: json
+      # -- Application log level: `trace`, `debug`, `info`, `warn`, `error` or `fatal`.
+      # @section -- Observability Settings
+      level: info
+      # -- Log outputs: `stdout`, `otlp`, or both.
+      # @section -- Observability Settings
+      output:
+        - stdout
+    profiling:
+      # -- Send continuous CPU profiles to `global.observability.profiling.endpoint`.
+      # @section -- Observability Settings
+      enabled: false
+      # -- Pyroscope or Alloy receiver endpoint.
+      # @section -- Observability Settings
+      endpoint: "http://alloy.observability.svc.cluster.local:4040"
+    rum:
+      # -- Enable Grafana Faro browser telemetry.
+      # @section -- Observability Settings
+      enabled: false
+      # -- Upstream `faro.receiver` endpoint used when `observability.rum.transport` is `proxy`.
+      # @section -- Observability Settings
+      endpoint: "http://alloy.observability.svc.cluster.local:12347/collect"
+    genai:
+      # -- Enable model, agent and tool telemetry.
+      # @section -- Observability Settings
+      enabled: false
+      content:
+        # -- Most this environment records of prompts and answers: `off`, `redacted` or `full`.
+        # @section -- Observability Settings
+        capture: "off"
+      langfuse:
+        # -- Send AI traces to Langfuse.
+        # @section -- Observability Settings
+        enabled: false
+        # -- Langfuse origin (e.g., `https://cloud.langfuse.com`).
+        # @section -- Observability Settings
+        base_url: ""
+
+containers:
+  main:
+    # -- Where the pod runs, for the telemetry. A list replaces this one, so keep the three when you add to it.
+    # @section -- Container Settings
+    env:
+      - name: K8S_POD_NAME
+        valueFrom:
+          fieldRef:
+            fieldPath: metadata.name
+      - name: K8S_NAMESPACE_NAME
+        valueFrom:
+          fieldRef:
+            fieldPath: metadata.namespace
+      - name: K8S_NODE_NAME
+        valueFrom:
+          fieldRef:
+            fieldPath: spec.nodeName
+
+    # -- Ports of the container. Metrics are for Prometheus only: no Service and no route leads there.
+    # @section -- Container Settings
+    service:
+      metrics:
+        spec:
+          ports:
+            - name: http-metrics
+              port: 9464
+
+    # -- ConfigMap-based environment variables. Templated string (Key: Value).
+    # @section -- Container Settings
+    configmapEnvs: |
+      OBSERVABILITY_CONFIG: /etc/observability/observability.yml
+      OBS_SERVICE_NAME: '{{ include "app.serviceName" . }}'
+      K8S_CONTAINER_NAME: '{{ include "app.serviceName" . }}-main'
+
+mounts:
+  configmap:
+    observability:
+      # -- Mount `observability` as observability.yml.
+      # @section -- Storage Settings
+      enabled: true
+      # -- Containers that read it: the main ones, init containers and jobs, or both.
+      # @section -- Storage Settings
+      mountTo: "both"
+      # -- Directory of the file.
+      # @section -- Storage Settings
+      path: /etc/observability
+      params:
+        # -- Containers cannot change it.
+        # @section -- Storage Settings
+        readOnly: true
+      data:
+        # -- Content of the file.
+        # @section -- Storage Settings
+        observability.yml: '{{ include "app.observabilityConfig" . }}'
+
+# -- observability.yml: logs, traces, metrics, profiles, AI and browser monitoring. Mounted in every
+# container; `${NAME}` is filled in at start-up, `${file:/path}` reads a file of a mounted Secret.
+# @section -- Observability Settings
+# @default -- Check values.yaml
+observability:
+  resource:                                           # who is sending; the chart adds namespace, version and environment
+    service:
+      name: "${OBS_SERVICE_NAME}"                     # service.name, one per role
+    attributes:                                       # empty ones are left out; k8s.cluster.name comes from global.observability.cluster
+      k8s.namespace.name: "${K8S_NAMESPACE_NAME:-}"   # downward API
+      k8s.pod.name: "${K8S_POD_NAME:-}"               # downward API
+      k8s.container.name: "${K8S_CONTAINER_NAME:-}"   # set by the chart
+      k8s.node.name: "${K8S_NODE_NAME:-}"             # downward API
+
+  tracing:                                            # optional `enabled: true|false` overrides global.observability.tracing.enabled
+    exporter:                                         # address, protocol and headers come from global.observability.otlp
+      timeout: 10s                                    # per export request
+      tls: {}                                         # PEM files: ca_file, and cert_file with key_file
+    exclude_paths:                                    # exact, or /path/* for everything below; failures still show
+      - /health
+      - /ready
+      - /live
+    trace_failed_probes: false                        # true keeps the traces of failed probes
+
+  metrics:                                            # optional `enabled: true|false` overrides global.observability.metrics.enabled
+    prometheus:                                       # the service's metrics, on their own port
+      host: 0.0.0.0                                   # scraped from outside the pod; no route leads to this port
+      port: 9464                                      # the http-metrics port of the container
+      path: /metrics                                  # scrape path
+      exclude_paths:                                  # successful calls of these are not measured
+        - /health
+        - /ready
+        - /live
+    otlp:                                             # push of the team's own app metrics over OTLP
+      enabled: false                                  # off: the metrics stay on /metrics only
+      interval: 60s                                   # export interval
+      temporality: cumulative                         # cumulative | delta | lowmemory
+    scrape:                                           # the PodMonitor; not part of observability.yml
+      jobLabel: app.kubernetes.io/instance            # pod label that becomes the job
+      endpoints:                                      # podMetricsEndpoints of the PodMonitor
+        - port: http-metrics
+          path: /metrics
+          interval: 30s
+
+  logging:                                            # format, level and output come from global.observability.logging
+    application:
+      enabled: true                                   # the service's own records
+      slow_threshold: 2s                              # a step that takes longer is a warning
+    access_log:
+      enabled: true                                   # one record per request
+      exclude_paths:                                  # successful calls of these are not logged
+        - /health
+        - /ready
+        - /live
+      request:                                        # allow-lists only; never credentials
+        headers: []                                   # e.g. accept-language
+        cookies: []                                   # never session or sign-in cookies
+        body:                                         # into logs only, never spans
+          fields: []                                  # selected JSON fields
+          full: false                                 # last resort: bounded and temporary
+          max_bytes: 4096                             # bytes read for capture
+      response:
+        headers: []                                   # e.g. content-type
+        body:                                         # into logs only, never spans
+          fields: []                                  # selected JSON fields
+          full: false                                 # last resort: bounded and temporary
+          max_bytes: 4096                             # bytes read for capture
+
+  profiling:                                          # optional `enabled: true|false` overrides global.observability.profiling.enabled
+    protocol: pyroscope                               # pyroscope | otlp
+    headers: {}                                       # auth when sending direct: ${SECRET} or ${file:/path}
+    sample_rate: 100                                  # samples per second
+
+  genai:                                              # only where a model is called; optional `enabled` overrides global.observability.genai.enabled
+    content:                                          # how much is global.observability.genai.content.capture
+      sample_ratio: 1.0                               # share of traces that carry content
+      max_chars: 8000                                 # per content attribute, after redaction
+      media: reference                                # reference | upload
+    metrics:
+      enabled: true                                   # the gen_ai_client_* metrics
+    langfuse:                                         # address and on/off come from global.observability.genai.langfuse
+      mode: hybrid                                    # hybrid | sdk | otel
+      export: app                                     # app | collector
+      scope: ai_context                               # ai_context | ai_only
+      public_key: ""                                  # ${file:/path} or ${SECRET}
+      secret_key: ""                                  # ${file:/path} or ${SECRET}; never in a browser
+      timeout: 10s                                    # per request
+      flush_interval: 5s                              # how often spans are sent
+      scores:
+        enabled: false                                # feedback and evaluator scores
+
+  rum:                                                # only for pages; optional `enabled` overrides global.observability.rum.enabled
+    transport: proxy                                  # proxy: through this application | faro: directly | otlp
+    endpoint: /telemetry/faro/collect                 # where the pages send to; the full address for faro
+    api_key: ""                                       # faro or otlp: ${SECRET} or ${file:/path}; reaches every browser
+    api_key_file: ""                                  # proxy: mounted key file sent as X-API-Key, so the key stays here
+    session_sample_rate: 1.0                          # share of the sessions, 0.0 to 1.0
+    propagate_trace_origins: []                       # other APIs that continue the trace; evaluated via tpl
+    console_disabled_levels:                          # console calls that are not sent
+      - trace
+      - debug
+      - log
+    ignore_urls: []                                   # regular expressions
+    allowed_query_params: []                          # all other values are cut out of addresses
+    track_resources: true                             # timings of loaded files and calls
+    track_navigation: true                            # timings of page loads

@@ -41,6 +41,12 @@ and only from explicit allow-lists.
    access-log record.
 8. **Same format and output as application logs:** `logging.format` (`json` or `plain`) and
    `logging.output` (stdout, OTLP or both) apply ([app-logs.md](app-logs.md)).
+9. **No message.** A constant such as `request completed` says nothing that `event_name` and the
+   attributes don't, so the record has none: no `message` key in a JSON line, an empty quoted
+   message (`""`) in a plain line, no body in an OTLP record. Collector parsing, queries,
+   dashboards and alerts select access logs by `event_name=access_log`, never by a message, and
+   no pipeline may require a `message` key to parse the line
+   ([collector](../collector/README.md)).
 
 ## Fields
 
@@ -50,7 +56,7 @@ For the access log:
 
 | Class | Fields |
 | --- | --- |
-| M | timestamp, severity, body, trace id, span id, trace flags, event name `access_log`, the resource, the logger scope, `correlation.id`, the HTTP server attributes below |
+| M | timestamp, severity, trace id, span id, trace flags, event name `access_log`, the resource, the logger scope, `correlation.id`, the HTTP server attributes below |
 | C | the identity context (the request context row below), `app.auth.method` and `app.auth.result` on an authentication request, personal values (masked) |
 | R | `observedTimeUnixNano`, `user_agent.original`, the client app and version |
 | O | allow-listed headers and cookies, selected body fields, `code.*`, `thread.*` |
@@ -60,7 +66,7 @@ The record holds:
 
 | Group | Fields |
 | --- | --- |
-| Native | timestamp, severity by status, body (the constant message `request completed`), trace id, span id, trace flags, event name `access_log` |
+| Native | timestamp, severity by status, trace id, span id, trace flags, event name `access_log`; no message (the body stays empty) |
 | HTTP server | the HTTP server span's attributes: `http.request.method`, `http.route` (template or `unmatched`), `url.scheme`, `url.path`, `url.query` (allow-listed parameter values only), `server.address`, `server.port`, `client.address`, `user_agent.original`, `network.protocol.version`, `http.request.body.size`, `http.response.status_code`, `http.response.body.size`, `error.type` |
 | Duration | `http.server.request.duration`, in seconds like the `http_server_request_duration_seconds` metric |
 | Request context | as set on the entry span: `correlation.id` (M), `user.id` (C, authenticated request), `tenant.id` (C, multi-tenant request), `session.id` (C, session-based request), client app and version (R); other identity rows only when the code has the value ([data model](../data-model.md#request-and-identity-context), [enrichment.md](../enrichment.md)) |

@@ -1,0 +1,3 @@
+observability:
+  rum:
+    enabled: false

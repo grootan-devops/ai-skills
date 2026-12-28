@@ -37,10 +37,13 @@ ln -s "$(pwd)/observability-builder" ~/.claude/skills/observability-builder
 | `references/README.md` | Index of the standard: principles, data model, config, layout, hooks, signals (GenAI included), workloads (AI features, agents and MCP included), backends (Langfuse included), collector, charts, acceptance, SDK notes |
 | `references/instrument.md`, `references/audit.md` | The two workflows |
 | `assets/observability.schema.json` | JSON Schema for `observability.yml` |
+| `assets/helm/` | Chart values, values schema, the template that renders `observability.yml`, the pod annotations and the PodMonitor, and a role guard, for charts on helm-tpl-library |
+| `assets/compose/` | A Compose override with Grafana Alloy and `grafana/otel-lgtm`, its `observability.yml`, collector config and Tempo data source |
 | `assets/java/PprofExporter.java` | Template: the Java profiler's JFR snapshots as pprof, for backends without JFR |
 | `assets/go/langfuse/`, `assets/java/langfuse/` | Templates: the Langfuse exporter (export scope, content guard) and REST client (scores, prompts, datasets) for stacks without a Langfuse SDK |
 | `assets/js/faro/` | Templates for browser RUM with Grafana Faro: runtime config, start-up with every self-hosted feature and the three transports, the `beforeSend` scrubber, the React router and error hooks |
 | `assets/grafana/rum-dashboard.json` | The Grafana OSS dashboard for Faro data in Loki and Tempo: 68 panels covering every field the frontend sends (overview, Core Web Vitals and their attribution, page loads and resources, errors and console, user journeys and frustration, API calls and traces, CSP and custom signals) |
+| `assets/grafana/python-http-service-dashboard.json` | The generic Python + HTTP service metrics dashboard (HTTP by route, outbound calls, runtime, pods, collapsed jobs and WebSocket rows), written by `scripts/dashboard.py --all --language python` |
 | `assets/js/langfuse/` | Templates for Node and TypeScript: the export scope, the content guard, the guarded processor proxy, env-free OTLP transports and the score client, around Langfuse's JS SDK |
 | `scripts/` | The tools below |
 | `docs/attribute-standard-design.md` | Maintainer notes: how the M/C/R/O/P attribute and label classification was designed, with the approved tables and the rollout plan; not read by the agent |
@@ -56,6 +59,7 @@ Python 3.10+ with PyYAML; `jsonschema` is used when installed.
 | `scripts/audit.py <project> --module <path>` | Static findings with severities: safe capture, layout, logging that bypasses the app's logger, schedulers without a job span, patched SDK internals, AI content outside the content policy, capture switches, Langfuse keys; `--strict` exits 1 on any finding, a P0 always exits 2 |
 | `scripts/contract.py record\|compare` | Records API responses before a change and compares them after; never prints header values |
 | `scripts/hold_port.py <port>` | Holds a port on every IPv4 and IPv6 address, to test the "port taken" failure mode |
+| `scripts/dashboard.py <scrape> --service … --language …` | Grafana dashboard of one service or role, built from the metric families its `/metrics` exposes; `--role` and `--filter` for applications deployed as several roles |
 | `scripts/overhead.py --cmd … --url … --requests … --out <dir>` | Runs the app with telemetry off (`OTEL_SDK_DISABLED=true`) and on under the same request mix, and compares latency, CPU, memory, errors and shutdown time against the overhead budget; exits 1 over budget |
 | `scripts/rum_overhead.mjs --on <url> --off <url>` | Browser overhead: loads the page with RUM on and off under a CPU slowdown and compares FCP, LCP, blocking time, interaction latency, console errors and (with `--on-dist`/`--off-dist`) gzip bundle sizes against the budget; Playwright from the project |
 | `scripts/receive.py --out <dir>` | Local OTLP/gRPC, OTLP/HTTP, Pyroscope, Grafana Faro (`/collect`) and Langfuse receiver; writes decoded payloads, a `summary.md` (with content keys per stream, never values) and `conformance.json`, the data-model checks (`--platform` names the platform when the resource can't tell). Run with `uv run --no-project --with grpcio --with opentelemetry-proto --with protobuf --with pyyaml` |
@@ -63,6 +67,14 @@ Python 3.10+ with PyYAML; `jsonschema` is used when installed.
 
 ## Changes
 
+- 2026-12-29 (release 4.10.0).
+  - **Metrics:** every stack and role exports its process and runtime metrics, under gunicorn and
+    forking job workers too.
+  - **Dashboards:** `scripts/dashboard.py` writes one per service or role into `deploy/grafana/`,
+    and a generic Python + HTTP one ships in `assets/grafana/`.
+  - **Logs:** the access log has no message.
+  - **Profiles:** `namespace`, `pod` and `container` labels; what the trace-to-profile link needs
+    and where it stays empty.
 - 2026-11-05, browser RUM with Grafana Faro (release 3.0.0).
   - **Pages:** the `spa` workload is back and fullstack apps get their page side. Grafana Faro is
     the only browser SDK, with every self-hosted feature on. It starts from runtime config

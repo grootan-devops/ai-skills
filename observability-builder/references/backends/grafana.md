@@ -61,8 +61,72 @@ protocol, and the collector or Prometheus delivers each signal to its component
 - The application name is `service.name`; static labels use Pyroscope syntax (dots become
   underscores: `service_version`, `deployment_environment_name`); span-profile integrations add the
   span labels that link Tempo spans to profiles ([signals/profiling.md](../signals/profiling.md)).
+  Traces show the link only with [trace to profile](#trace-to-profile) set up.
 - Through the collector: `pyroscope.receive_http` and `pyroscope.ebpf` forward to
   `pyroscope.write`.
+
+## Trace to profile
+
+The "Profiles for this span" link needs `pyroscope.profile.id` on the span (from the span-profile
+integration) and `tracesToProfiles` on the Tempo data source; provisioned:
+
+```yaml
+datasources:
+  - name: Tempo
+    type: tempo
+    uid: tempo
+    url: http://tempo:3200
+    jsonData:
+      tracesToProfiles:
+        datasourceUid: pyroscope          # the Pyroscope data source's uid
+        profileTypeId: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+        tags:                             # span or resource attribute -> profile label
+          - key: service.name
+            value: service_name
+          - key: k8s.namespace.name
+            value: namespace
+          - key: k8s.pod.name
+            value: pod
+```
+
+It links a request's first span, and short or IO-bound requests often have no samples
+([signals/profiling.md](../signals/profiling.md#span-profiles)).
+
+## Service dashboards
+
+Every service that serves `/metrics` ships its dashboard in the repository, under
+`deploy/grafana/`. `scripts/dashboard.py` builds it from the scrape of the running service, so it
+has a row only for what that service exposes: HTTP, outbound calls, the runtime and process, the
+pods (Kubernetes), and, when present, the database pool, jobs and queues, WebSocket, RPC, AI, MCP
+and A2A traffic and the service's own `app_*` metrics. Save `/metrics` after sending every kind of
+traffic, since some libraries list a labelled family only after its first value.
+
+```bash
+curl -s localhost:9464/metrics > <scratch>/orders-api.prom
+python3 scripts/dashboard.py <scratch>/orders-api.prom --service orders-api --language python \
+  --out <project>/deploy/grafana/orders-api-python.json
+```
+
+**One application, several roles.** Where one application is deployed as several services or
+roles (backend, worker, scheduler, WebSocket server) that share a name or a `job` label, one
+dashboard under the shared name mixes them. Write one per role, `deploy/grafana/<app>-<role>.json`,
+each from that role's own scrape, with its own uid and title and the label matcher that selects it
+(`--filter`: the `container`, a `pod` pattern or a component label the scrape config copies onto
+the series):
+
+```bash
+python3 scripts/dashboard.py <scratch>/worker.prom --service shop --role worker \
+  --filter 'container="shop-worker"' --language python --out <project>/deploy/grafana/shop-worker.json
+```
+
+- `--language` is `python`, `node`, `go`, `java` or `rust`. `--platform other` leaves out the pod
+  row and filters by `job` and `instance` instead of `namespace`, `job` and `pod`.
+- Histogram queries read native histograms first and classic buckets otherwise.
+- The script names the families it has no panel for: add those by hand where they matter.
+- [`assets/grafana/python-http-service-dashboard.json`](../../assets/grafana/python-http-service-dashboard.json)
+  is the generic Python + HTTP service dashboard with every panel, the jobs and WebSocket rows
+  collapsed; import it where no scrape is at hand yet.
+- The pod row needs cAdvisor and kube-state-metrics in the same Prometheus.
 
 ## Browser RUM
 

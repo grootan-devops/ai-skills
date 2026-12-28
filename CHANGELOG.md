@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.10.0] - 2026-12-29
+
+### Added
+
+- `observability-builder`: every service and role exports its process and runtime metrics (CPU, memory, threads, file descriptors, start time, and Python GC, Node.js event loop, Go or JVM values) under each ecosystem's names, under gunicorn and forking job workers too, without per-process labels.
+- `observability-builder`: `scripts/dashboard.py` builds a Grafana dashboard per service or role into `deploy/grafana/` from what its `/metrics` exposes, one per role where an application is deployed as several; a generic Python + HTTP service dashboard ships in `assets/grafana/`. The acceptance checklist requires the dashboard.
+- `observability-builder`: instrumenting a service now writes the observability parts of its Helm chart (`global.observability` and `observability` values, their schema, the template that renders `observability.yml`, the pod annotations and PodMonitor, role guards) and of its Docker Compose setup (a `docker-compose.grafana.yaml` override with a local Grafana stack). Tested pieces ship in `assets/helm/` and `assets/compose/`, and the acceptance checklist covers them.
+- `observability-builder`: what the trace-to-profile link needs (`tracesToProfiles`) and where it stays empty, the source of a `/*` route, and a check for file descriptor growth across pre-fork worker restarts.
+
+### Changed
+
+- `observability-builder`: chart values, their schema and Compose observability files are no longer handed to `platform-builder`; the rest of a chart, Dockerfiles and CI still are. `platform-builder` keeps the observability wiring as it finds it.
+- `observability-builder`: the access log has no message (no `request completed`); 4xx stays WARN. The collector's line parsing no longer requires a `message` key.
+- `observability-builder`: on Kubernetes, profiles also carry `namespace`, `pod` and `container` labels; `k8s.container.name` comes from the chart's `K8S_CONTAINER_NAME`, and the receiver checks both, and reports an access log with a message.
+- CI calls the github-ci-library 2.1.0 reusable workflows instead of 1.11.2.
+- `.gitleaks.toml` is in the format of Betterleaks 2, which the library's secret scan now runs. The exceptions are the same.
+
 ## [4.9.0] - 2026-12-26
 
 ### Changed

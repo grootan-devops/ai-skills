@@ -46,7 +46,8 @@ Run `python3 scripts/detect.py <project>` and read what it can't see. Establish:
   URLs that carry codes or tokens in their query, the Content-Security-Policy, and any RUM SDK
   already there (detect's `telemetry`: `faro`, `datadog-rum`, `otel-web` and others), which Faro
   replaces ([signals/rum.md](signals/rum.md));
-- the deploy shape (chart, compose files, ingress rules), how the deployment replaces config
+- the deploy shape (the chart, its library, its role values files and how a release passes them;
+  the Compose files and service names; ingress rules), how the deployment replaces config
   files (a mounted `application.yml` given with `--spring.config.location` replaces the packaged
   one), and the project's own agent rules.
 
@@ -136,7 +137,8 @@ Record the source of every choice for the report.
 Show the user, before editing: the files to add and change ([layout.md](layout.md)), the
 libraries with versions, where each hook goes ([hooks.md](hooks.md)), the
 `observability.yml`, the enrichment attributes per function, the metrics with their labels,
-the jobs and WebSocket endpoints in scope, the chart handoff list and the migration note.
+the jobs and WebSocket endpoints in scope, the changes to the chart values, schema, templates
+and Compose files ([charts.md](charts.md)), the deployment handoff list and the migration note.
 For pages: the RUM transport and why, the receiver and its exposure, the API origins that get
 `traceparent`, the CSP change, the source-map route and the browser overhead budget.
 Also show the overhead budget (the defaults, or the project's changes and why), the metrics
@@ -205,7 +207,8 @@ Work in this order so each step builds on the previous one:
     own port, with the short labels and the standard buckets; client metrics only for calls
     inside a trace, never the SDK's own exports; the database pool metrics; where they apply,
     the RPC, messaging, WebSocket, `auth_attempts_total` (when the service authenticates), MCP
-    and A2A metrics; OTLP push only if the team asked for app metrics
+    and A2A metrics; the runtime and process metrics for every role, added back under gunicorn
+    or a forking worker; OTLP push only if the team asked for app metrics
     ([signals/metrics.md](signals/metrics.md), [data-model.md](data-model.md#metrics)).
 11. Profiling, if on: the resource's M and C rows as static labels (no R or O rows) and
     `controller` labels on heavy code ([signals/profiling.md](signals/profiling.md),
@@ -264,6 +267,13 @@ Work in this order so each step builds on the previous one:
     metrics `host` with the scraper's location and each plaintext endpoint with its private hop (sidecar, or in-cluster collector behind a NetworkPolicy or mesh mTLS).
     Check that the Dockerfile copies the yml or the deployment mounts it; if neither does, add
     a blocking item to the handoff list.
+16. Deployment files, where the project has them ([charts.md](charts.md)):
+    - Helm: merge the `global.observability` and `observability` blocks and their schema, add the
+      observability template, the manifest lines, the env, port and mount of every container,
+      and the guards of each role values file, keeping the chart's key order, comments and
+      alignment;
+    - Compose: add `docker-compose.grafana.yaml` and `deploy/local/` with the project's names,
+      and leave the base file as it is.
 
 Throughout, keep to the performance and security rules: batch export, bounded queues and
 timeouts, patterns compiled once, lazy step-log messages, no raised global attribute limit,
@@ -276,6 +286,10 @@ sanitizers, test conventions).
 ## 7. Verify
 
 - `python3 scripts/validate.py <project>/observability.yml`
+- Chart changed: `helm lint`, then `helm template` with the default values, with every signal on
+  and once per role; `validate.py` on each rendered `observability.yml`. Compose changed:
+  `docker compose config -q` with the override, and start the stack where Docker runs
+  ([charts.md](charts.md)).
 - `python3 scripts/audit.py <project> --module <module-path>` — no P0 or P1 left, and no
   `logger-bypass`, `scheduler-no-root-span` or `sdk-internal-patch` finding unless the report
   says why.
@@ -384,6 +398,9 @@ sanitizers, test conventions).
     buckets, the library's process and runtime metrics, client metrics only for calls made
     inside a trace, no series for the probes or the docs page, and no id or raw path in a label
     value ([acceptance.md](acceptance.md#metrics));
+  - build the dashboard from that scrape, one per service or role, into `deploy/grafana/`
+    ([backends/grafana.md](backends/grafana.md#service-dashboards)), and look at the families it
+    names as having no panel;
   - read the access-log lines on stdout, and check that no line bypasses the logger;
   - grep the output folder and the app's stdout and stderr for every secret value you sent
     (token, cookie, API key, password, card number, debug header). None may appear. Personal
@@ -392,7 +409,10 @@ sanitizers, test conventions).
 ## 8. Report
 
 The skill version (the ai-skills release it was installed from: `git describe --tags`, or the root `VERSION`); files changed; dependencies with versions and sources; the answers
-from step 2; the platform-builder handoff list ([charts.md](charts.md)); the migration note;
+from step 2; the chart and Compose changes, the per-role overrides an operator has to set, and
+the deployment handoff list ([charts.md](charts.md)); the dashboard files; the migration note
+(for an access log that had a message, name the parsers, queries and alerts that must select
+`event_name=access_log` instead);
 functions the wrappers skipped and why; checks run and their results; the overhead budget used
 and both runs' numbers (p50, p99, CPU, RSS, errors, drops), or why the test couldn't run; the
 security checks and the metrics bind chosen per platform; a blocking handoff when the yml is

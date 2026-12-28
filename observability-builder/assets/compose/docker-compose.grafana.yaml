@@ -1,0 +1,42 @@
+# Adds Grafana, with all signals of the application in it:
+#   COMPOSE_FILE=docker-compose.yaml:docker-compose.grafana.yaml docker compose up -d
+# Then open http://localhost:3000 (admin / admin).
+x-observed: &observed
+  volumes:
+    - ./deploy/local/observability.yml:/etc/observability/observability.yml:ro
+
+x-observed-env: &observed-env
+  OBSERVABILITY_CONFIG: /etc/observability/observability.yml
+
+services:
+  api:
+    <<: *observed
+    environment:
+      <<: *observed-env
+      OBS_SERVICE_NAME: checkout-api
+  worker:
+    <<: *observed
+    environment:
+      <<: *observed-env
+      OBS_SERVICE_NAME: checkout-worker
+
+  # Collects everything and passes it on, as Alloy does in the cluster
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./deploy/local/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - grafana
+
+  # Grafana, Loki, Tempo, Prometheus and Pyroscope in one container, for development only
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./deploy/local/grafana-tempo.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/tempo.yaml:ro

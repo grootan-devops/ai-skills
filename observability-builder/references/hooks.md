@@ -168,6 +168,8 @@ These are rules, not recipes; the framework's own docs say how to apply them.
 - **Route templates.** Assert that `http.route` is a template, on failed requests too; some
   router and wrapper combinations lose it, or lose its prefix when it is read after the route
   ran (rule 5).
+- **A route of `/*`** in a backend usually comes from a gateway's or proxy's own spans, not the
+  app: check the span's `service.name` and instrumentation scope before changing the app.
 - **Entry span.** A framework instrumentation left at its defaults runs each middleware inside
   a span of its own, so the active span inside the observability middleware is not the entry
   span, and that middleware span may have ended by response end. Even with those spans off,

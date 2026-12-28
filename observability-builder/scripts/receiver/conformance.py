@@ -41,11 +41,13 @@ PLATFORMS = tuple(PLATFORM_ROWS)
 PLATFORM_LABEL = {"k8s": "Kubernetes", "ecs": "ECS/Fargate", "lambda": "Lambda/FaaS", "cloud-run": "Cloud Run service",
                   "cloud-run-job": "Cloud Run job", "vm": "VM", "cloud-vm": "cloud VM", "docker": "plain Docker"}
 # M and C rows: what a profile's static labels mirror. k8s.cluster.name is C (several clusters, one backend).
-MC_RESOURCE = set(SERVICE_ROWS).union(*PLATFORM_ROWS.values()) | {"k8s.cluster.name"}
+MC_RESOURCE = set(SERVICE_ROWS).union(*PLATFORM_ROWS.values()) | {"k8s.cluster.name", "k8s.container.name"}
+# Profiles repeat these under the names metrics and logs are scraped with.
+PROFILE_SHORT = {"namespace": "k8s_namespace_name", "pod": "k8s_pod_name", "container": "k8s_container_name"}
 # R and O rows: allowed on the resource, never profile labels.
 RO_RESOURCE = {
     "k8s.deployment.name", "k8s.statefulset.name", "k8s.daemonset.name", "k8s.cronjob.name", "k8s.job.name",
-    "k8s.replicaset.name", "k8s.container.name", "cloud.availability_zone", "cloud.account.id", "cloud.resource_id",
+    "k8s.replicaset.name", "cloud.availability_zone", "cloud.account.id", "cloud.resource_id",
     "aws.ecs.task.family", "aws.ecs.task.revision", "aws.ecs.task.id", "aws.ecs.container.arn", "aws.eks.cluster.arn",
     "aws.log.group.names", "aws.log.stream.names", "gcp.gce.instance.name", "host.type", "host.arch", "container.name",
     "container.image.name", "container.image.tags", "telemetry.sdk.language", "telemetry.sdk.version",
@@ -633,6 +635,8 @@ def check_logs(records: list, spans: list, out: Collector) -> None:
         need: list[tuple[str, str]] = []
         if kind == "access":
             need += [(k, "M, access log") for k in ACCESS_M]
+            if record.body:
+                out.add("P2", "log-prohibited", where, "access log carries a message; it has none")
             if not record.trace_id.strip("0"):
                 out.add("P1", "log-missing", where, "access log has no native traceId/spanId (M)")
         elif kind == "audit":
@@ -771,6 +775,7 @@ def check_profiles(uploads: list, resources: list[tuple[str, str, dict]], out: C
                     if k in MC_RESOURCE and k != "service.name" and v not in (None, "")}
         for label in ("service_namespace", "service_version", "deployment_environment_name"):
             expected.setdefault(label, None)  # M whatever the resource holds
+        expected.update({short: expected[long] for short, long in PROFILE_SHORT.items() if long in expected})
         for label, value in sorted(expected.items()):
             if label not in static:
                 out.add("P1", "profile-label-missing", where, f"static label {label} is missing; static labels mirror "

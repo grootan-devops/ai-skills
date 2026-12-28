@@ -63,7 +63,7 @@ platform env or metadata, *—* not asserted.
 | `k8s.deployment.name` / `k8s.statefulset.name` / `k8s.daemonset.name` | string | `checkout-api` | R (whichever owns the pod) | collector k8sattributes | — | — |
 | `k8s.cronjob.name`, `k8s.job.name` | string | `nightly-report` | R (job pods) | collector k8sattributes | — | — |
 | `k8s.replicaset.name` | string | `checkout-api-7d9c6b5f4` | O | collector k8sattributes | — | — |
-| `k8s.container.name` | string | `app` | O (multi-container pods) | collector k8sattributes | — | — |
+| `k8s.container.name` | string | `app` | C (K8s, set by the chart) | chart env `K8S_CONTAINER_NAME` (the downward API has no field for it), else collector k8sattributes | `k8s_container_name` | live |
 
 ### Cloud (`cloud.*`) — when running on a cloud provider (ECS, Fargate, Lambda, Cloud Run, cloud VM, managed K8s)
 
@@ -299,7 +299,8 @@ emit older attribute names, the semantic-convention stability opt-in
 
 | Group | Field | App log | Access log | Error log | Audit log | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| Native | `timeUnixNano`, `severityNumber`, `severityText`, `body` | M | M | M | M | logger / bridge |
+| Native | `timeUnixNano`, `severityNumber`, `severityText` | M | M | M | M | logger / bridge |
+| Native | `body` (the constant message) | M | P (empty: no message) | M | M | logger / bridge |
 | Native | `observedTimeUnixNano` | R | R | R | R | bridge / collector |
 | Native | `traceId`, `spanId`, `flags` | C (inside a span) | M | C | C | log bridge, or collector for stdout |
 | Native | `eventName` | O | M (`access_log`) | M (`exception`) | M (`audit.<action>`) | code / hooks |
@@ -399,6 +400,7 @@ plus a few bounded dynamic labels around hot code. Each distinct label set is a 
 | app name = `service.name` | static | M | profiler start, from the same yml values as the resource |
 | `service_namespace`, `service_version`, `deployment_environment_name` | static | M | profiler start |
 | platform rows of the [resource](#resource) (`k8s_*`, `cloud_*`, `aws_ecs_*`, `faas_*`, `gcp_cloud_run_job_*`, `host_name`, `container_id`) | static | C (same condition as in the resource) | profiler start, from the same env |
+| `namespace`, `pod`, `container` | static | C (Kubernetes) | profiler start: the same values as `k8s_namespace_name`, `k8s_pod_name` and `k8s_container_name`, under the names metrics and logs are scraped with |
 | R/O resource rows (`telemetry_*`, `process_runtime_*`, `os_type`, …) | static | P | not profile labels; where an SDK adds one itself (the Node.js SDK adds runtime labels) it stays and the report says so |
 | `controller` | dynamic | C (code wrapped as a profiled hot path) | code, labels API |
 | `operation` | dynamic | O (bounded name inside a controller) | code, labels API |

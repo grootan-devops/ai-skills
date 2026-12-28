@@ -77,7 +77,7 @@ OpenTelemetry metric push over OTLP is off by default.
 | `http_server_active_requests` | gauge | `method` | requests in flight; the route isn't known yet when a request arrives |
 | `http_client_request_duration_seconds` | histogram | `service`, `method`, `route`, `status_code` | outbound calls; `status_code` is `error` when no response arrived |
 | `http_client_active_requests` | gauge | `service`, `method`, `route` | outbound calls in flight |
-| process and runtime metrics | per library | the library's own | the client library's defaults; for Node.js: `process_cpu_seconds_total`, `process_resident_memory_bytes`, `process_heap_bytes`, `process_open_fds`, `process_max_fds`, `process_start_time_seconds`, `nodejs_heap_size_total_bytes`, `nodejs_heap_size_used_bytes`, `nodejs_eventloop_lag_seconds`, `nodejs_gc_duration_seconds`, `nodejs_active_handles`, `nodejs_active_resources`; other stacks [below](#per-stack) |
+| process and runtime metrics | per library | the library's own | [runtime and process metrics](#runtime-and-process-metrics), for every role |
 | `db_pool_connections` | gauge | none | connections open in the pool |
 | `db_pool_connections_active` | gauge | none | connections checked out |
 | `db_pool_connections_idle` | gauge | none | idle connections |
@@ -99,7 +99,53 @@ The job metrics label the job `job_name`, never `job`: Prometheus and the collec
 (the scrape target's name) on every scraped series, so an app label `job` arrives renamed to
 `exported_job`, or, with `honor_labels`, replaces the target's `job`, which the collector's
 OTLP conversion turns into `service.name`.
-Several of the Node.js process metrics read `/proc`, so they appear on Linux only.
+
+## Runtime and process metrics
+
+Every service and every role (web, worker, scheduler, consumer, WebSocket server, job process)
+exports its process's CPU, memory, threads, file descriptors and start time, and what its runtime
+knows about itself, under the ecosystem's own names. HTTP and app metrics alone don't show a leak,
+a stuck thread pool or a garbage-collection storm.
+
+| Stack | CPU | Memory | Threads | File descriptors | Start | Runtime |
+| --- | --- | --- | --- | --- | --- | --- |
+| Python | `process_cpu_seconds_total` | `process_resident_memory_bytes`, `process_virtual_memory_bytes` | `process_threads` (**added by the module**) | `process_open_fds`, `process_max_fds` | `process_start_time_seconds` | `python_gc_collections_total`, `python_gc_objects_collected_total`, `python_gc_objects_uncollectable_total`, `python_info` |
+| Node.js | `process_cpu_seconds_total` | `process_resident_memory_bytes`, `process_heap_bytes`, `nodejs_heap_size_used_bytes`, `nodejs_heap_size_total_bytes`, `nodejs_external_memory_bytes` | `process_threads` (**added by the module**) | `process_open_fds`, `process_max_fds` | `process_start_time_seconds` | `nodejs_eventloop_lag_seconds` and `_p99_seconds`, `nodejs_gc_duration_seconds`, `nodejs_active_handles_total`, `nodejs_active_resources_total`, `nodejs_version_info` |
+| Go | `process_cpu_seconds_total` | `process_resident_memory_bytes`, `go_memstats_heap_alloc_bytes`, `go_memstats_heap_inuse_bytes` | `go_threads` | `process_open_fds`, `process_max_fds` | `process_start_time_seconds` | `go_goroutines`, `go_gc_duration_seconds`, `go_memstats_alloc_bytes_total`, `go_info` |
+| JVM (Micrometer) | `process_cpu_usage`, `process_cpu_time_ns_total` | `jvm_memory_used_bytes` and `jvm_memory_max_bytes` by `area` (`heap`, `nonheap`); Micrometer has no resident-memory metric, the pod's working set covers it | `jvm_threads_live_threads`, `jvm_threads_states_threads` | `process_files_open_files`, `process_files_max_files` | `process_start_time_seconds`, `process_uptime_seconds` | `jvm_gc_pause_seconds`, `jvm_classes_loaded_classes`, `jvm_info` |
+| Rust (`prometheus` with `process`) | `process_cpu_seconds_total` | `process_resident_memory_bytes`, `process_virtual_memory_bytes` | `process_threads` | `process_open_fds`, `process_max_fds` | `process_start_time_seconds` | no garbage collector |
+
+- **Bind what isn't on by default.** Node: `collectDefaultMetrics()`. Go: `NewGoCollector()` and
+  `NewProcessCollector()` on a registry of your own. JVM: check the scrape, and bind
+  `JvmMemoryMetrics`, `JvmGcMetrics`, `JvmThreadMetrics`, `ClassLoaderMetrics`, `JvmInfoMetrics`,
+  `ProcessorMetrics`, `UptimeMetrics` and `FileDescriptorMetrics` where the framework doesn't.
+- **Added by the module:** `process_threads`, read at scrape time (the `Threads` line of
+  `/proc/self/status`), where the library has none.
+- `/proc` metrics appear on Linux only.
+
+### Pre-fork servers and forking workers
+
+One `/metrics` for a process tree (gunicorn's master and workers, an rq worker and the process it
+forks per job) must still carry the families above, and **no per-process label** (`pid`, worker
+number): each restart or job would make new series. In Python, `prometheus_client`'s multiprocess
+mode drops the process, GC and platform collectors, so the module adds them back:
+
+- **Process values:** a custom collector on the served registry that reads `/proc` for the parent
+  and its children and sums them under the same names. CPU includes the time of reaped children
+  (`cutime`, `cstime`), so the counter never falls when a worker or job ends. Summed resident
+  memory counts shared pages once per process, so read it as an upper bound beside the pod's
+  working set. The start time is the parent's; open and maximum descriptors are both summed.
+- **GC counters:** only a process knows its own collections, so each counts them
+  (`gc.callbacks`, or the difference of `gc.get_stats()`) into counters with the `generation`
+  label and the names above; a forked job reports before it exits. Create them with
+  `registry=None`: the library's default registry already holds a GC collector under these names,
+  and a second registration stops every worker at boot.
+- **`python_info`:** register `PlatformCollector` on the served registry.
+- **A fork per job** (rq's default worker) leaves a set of multiprocess files for every job that
+  ever ran: send the job's measurements to the parent (a pipe or queue) instead.
+
+Node's cluster mode aggregates through the library's `AggregatorRegistry`; check that the scrape
+has the families above once, without a per-worker label.
 
 ## Conditional metrics
 
@@ -130,7 +176,7 @@ equivalent. Check the versions you install; the table records what was found.
 | Stack | Library and default runtime metrics | HTTP server and client metrics | Pool metrics | Mapping and gaps |
 | --- | --- | --- | --- | --- |
 | Node.js | `@prometheus-io/client`, the renamed `prom-client` (deprecated under its old name). `collectDefaultMetrics()` gives the `process_*` and `nodejs_*` series above | None built in. The access-log middleware records the server metrics; Node's diagnostics channels (`http.client.request.*` for `node:http`, `undici:request:*` for `fetch`) record the client ones | `pg` `Pool`: `totalCount`, `idleCount` and `waitingCount`, read at scrape time; active is total minus idle | `pg` has no wait time: time `connect()`, which `pool.query()` also uses ([sdk-notes.md](../sdk-notes.md)) |
-| Python | `prometheus_client`. Its default collectors: process (`process_*`, read from `/proc`, so Linux only), GC (`python_gc_*` counters) and platform (`python_info`) | None built in: an ASGI or WSGI middleware with the short labels; client calls through the client wrappers | SQLAlchemy pool: `size()`, `checkedin()` (idle), `checkedout()` (active), `overflow()`. psycopg_pool `get_stats()`: `pool_size`, `pool_available` (idle), `requests_waiting` | Wait time: time the checkout (psycopg_pool's `requests_wait_ms` is a running total); SQLAlchemy has no waiting count. Pre-fork servers: multiprocess mode serves one `/metrics` for all workers, without the per-process collectors |
+| Python | `prometheus_client`. Its default collectors: process (`process_*`, read from `/proc`, so Linux only), GC (`python_gc_*` counters) and platform (`python_info`) | None built in: an ASGI or WSGI middleware with the short labels; client calls through the client wrappers | SQLAlchemy pool: `size()`, `checkedin()` (idle), `checkedout()` (active), `overflow()`. psycopg_pool `get_stats()`: `pool_size`, `pool_available` (idle), `requests_waiting` | Wait time: time the checkout (psycopg_pool's `requests_wait_ms` is a running total); SQLAlchemy has no waiting count. No `process_threads`: the module adds it. Pre-fork servers and forking workers: [the module adds the process, GC and platform values](#pre-fork-servers-and-forking-workers) |
 | Go | `client_golang`. `collectors.NewGoCollector()` and `NewProcessCollector()`: `go_goroutines`, `go_threads`, `go_gc_duration_seconds` (a summary), `go_memstats_*`, `process_*` | An `http.Handler` middleware with the short labels (promhttp's instrumenting handlers label `code` and `method`, not the contract's labels); a `RoundTripper` wrapper for client calls | `collectors.NewDBStatsCollector(db, name)` for `database/sql`: `go_sql_open_connections`, `go_sql_in_use_connections`, `go_sql_idle_connections`, labelled `db_name` | Map the `go_sql_*` names in a small collector over `db.Stats()`, or keep them and list the mapping. Waits are running totals (`go_sql_wait_count_total`, `go_sql_wait_duration_seconds_total`): no waiting gauge and no wait histogram |
 | JVM: Spring Boot (Quarkus and Ktor similar) | Micrometer with the Prometheus registry; the `jvm_*`, `process_*` and `system_*` binders | Spring's `http_server_requests_seconds` (`method`, `uri`, `status`, `outcome`, `exception`) and `http_client_requests_seconds` (plus `client_name`), renamed to the contract with `MeterFilter` renames, the extra tags dropped; buckets from `management.metrics.distribution.slo` | HikariCP, labelled `pool`: `hikaricp_connections`, `hikaricp_connections_active`, `hikaricp_connections_idle`, `hikaricp_connections_pending` (waiting), `hikaricp_connections_acquire_seconds` (wait) | The timers give no separate request counter and no in-flight gauges with the contract's labels: add `http_server_requests_total` and the active-request gauges in the module's filter. Map the HikariCP names or list the mapping |
 | Rust | The `prometheus` crate with its `process` feature (Linux only), or `metrics` with `metrics-exporter-prometheus` and `metrics-process` | A tower or axum middleware with the short labels (`MatchedPath` gives the route); client calls through the client wrappers | sqlx `Pool::size()` and `num_idle()`; deadpool `Pool::status()` | No garbage collector, so no GC metrics. Wait time: time the acquire |
@@ -275,5 +321,7 @@ a label value, client metrics only for calls inside a trace and never for the SD
 exports, successful probes and docs pages absent while `/api/healthcare` is measured, the
 failure counter on a 503 from `/ready`, the conditional metrics for the traffic the service has,
 and, in a service that calls a model provider, the GenAI metrics with their bounded labels.
+Each service and role also gets its [Grafana dashboard](../backends/grafana.md#service-dashboards),
+built from that scrape.
 
 [Documentation index](../README.md)

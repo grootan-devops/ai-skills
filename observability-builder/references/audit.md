@@ -124,7 +124,11 @@ interpolate values ([signals/app-logs.md](signals/app-logs.md)), auto-instrument
 header or body capture switched on, a framework
 instrumentation left creating middleware spans, a platform detector wired for a platform the service doesn't run on (or missing for one it does), a per-request value in the resource, jobs run from
 `setInterval` or other plain timers without a job span, WebSocket handlers without root spans,
-and Node.js profiling labels wrapped around whole async functions. For identity: context set
+and Node.js profiling labels wrapped around whole async functions. Also: a role that serves no
+runtime or process metrics (common under gunicorn multiprocess mode and forking job workers) or
+puts a `pid` label on them, a service or role without its dashboard under `deploy/grafana/`, an
+object or collector rule that parses a log line only when it has a `message` key, and queries or
+alerts that find access logs by their text. For identity: context set
 before authentication succeeds, request context kept in a global or a thread-local that isn't
 cleared (one tenant's identity reaching another's request), a placeholder written for an
 anonymous user, and a reference-catalogue row set from a value the code doesn't really have.

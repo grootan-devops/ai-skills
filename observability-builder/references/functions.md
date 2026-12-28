@@ -203,8 +203,8 @@ what went wrong or slow.
 | Level | For | Examples |
 | --- | --- | --- |
 | DEBUG | function steps: started, finished or failed, with the duration | `OrderService.create started` with `app.cart.items_count=3`; `OrderService.create finished` with `app.function.duration` |
-| INFO | completed requests (the access log for 2xx and 3xx), job runs, WebSocket connects and disconnects, business milestones | `request completed`, `job invoice-export completed`, `websocket connected`, `order created` |
-| WARN | 4xx responses, steps slower than `logging.application.slow_threshold`, retries, rejected connections | `request completed` with status 404, `OrderService.create slower than threshold`, retry 2 of 3, `websocket rejected` |
+| INFO | completed requests (the access log for 2xx and 3xx), job runs, WebSocket connects and disconnects, business milestones | the access log (no message), `job invoice-export completed`, `websocket connected`, `order created` |
+| WARN | 4xx responses, steps slower than `logging.application.slow_threshold`, retries, rejected connections | the access log of a 404, `OrderService.create slower than threshold`, retry 2 of 3, `websocket rejected` |
 | ERROR | one record per failure, where it is handled, with `exception.*` | `payment capture failed` |
 | FATAL | the process cannot continue | required application configuration missing at start-up |
 
