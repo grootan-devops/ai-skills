@@ -7,6 +7,31 @@ To upgrade, apply every section after your installed version up to the target, o
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns existing projects with the current standards) and **Verify**.
 
+## 4.10.0
+
+Projects instrumented with `observability-builder` keep working. `observability instrument` or
+`observability audit` brings them to the current standard.
+
+### Recommended
+
+- **Access log message.** Before removing `request completed`, move every parser, query, dashboard
+  and alert that selects access logs by that text to `event_name=access_log`.
+- **Collector line parsing.** Take the `lines` transform from
+  `observability-builder/references/collector/README.md` first: the old one skips a JSON line
+  that has no `message` key.
+- **Runtime metrics.** Add the families that are missing for a role, typically under gunicorn
+  multiprocess mode and forking job workers, and `process_threads` in Python and Node.js.
+- **Dashboards.** Generate `deploy/grafana/` with `scripts/dashboard.py`, one per role where an
+  application is deployed as several.
+- **Profile labels.** Set `K8S_CONTAINER_NAME` in the chart and `k8s.container.name` in
+  `observability.yml`, add the `namespace`, `pod` and `container` labels, and map them in
+  `tracesToProfiles`.
+
+### Verify
+
+- Access logs are still found, with their severity and trace ids.
+- `/metrics` of every role has the process and runtime families, with no `pid` label.
+
 ## 4.9.0
 
 No migration is required. This release only updates dependencies.

@@ -29,7 +29,7 @@ yet: say so instead of inferring their content.
 | Instrument an MCP server or client: spans, `_meta` context, errors, metrics | [workloads/mcp.md](workloads/mcp.md) | ready |
 | Instrument an A2A (agent-to-agent) agent or client: `invoke_agent` spans, `traceparent`, task state, metrics | [workloads/a2a.md](workloads/a2a.md) | ready |
 | Instrument a worker or gateway | `workloads/` | planned |
-| Point telemetry at a backend: [overview](backends/README.md), [Grafana stack](backends/grafana.md) (RUM queries and a full Faro dashboard included), [Langfuse](backends/langfuse.md) (AI traces) | `backends/` | ready |
+| Point telemetry at a backend: [overview](backends/README.md), [Grafana stack](backends/grafana.md) (service dashboards, trace to profile, RUM queries and a full Faro dashboard included), [Langfuse](backends/langfuse.md) (AI traces) | `backends/` | ready |
 | Run the collector, `faro.receiver` for browser RUM included | [collector/README.md](collector/README.md) | ready |
 | Import ready-made Grafana Alloy modules for the collector | — | planned |
 | Wire a Helm chart | [charts.md](charts.md) | ready |

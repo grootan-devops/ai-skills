@@ -205,7 +205,8 @@ Work in this order so each step builds on the previous one:
     own port, with the short labels and the standard buckets; client metrics only for calls
     inside a trace, never the SDK's own exports; the database pool metrics; where they apply,
     the RPC, messaging, WebSocket, `auth_attempts_total` (when the service authenticates), MCP
-    and A2A metrics; OTLP push only if the team asked for app metrics
+    and A2A metrics; the runtime and process metrics for every role, added back under gunicorn
+    or a forking worker; OTLP push only if the team asked for app metrics
     ([signals/metrics.md](signals/metrics.md), [data-model.md](data-model.md#metrics)).
 11. Profiling, if on: the resource's M and C rows as static labels (no R or O rows) and
     `controller` labels on heavy code ([signals/profiling.md](signals/profiling.md),
@@ -384,6 +385,9 @@ sanitizers, test conventions).
     buckets, the library's process and runtime metrics, client metrics only for calls made
     inside a trace, no series for the probes or the docs page, and no id or raw path in a label
     value ([acceptance.md](acceptance.md#metrics));
+  - build the dashboard from that scrape, one per service or role, into `deploy/grafana/`
+    ([backends/grafana.md](backends/grafana.md#service-dashboards)), and look at the families it
+    names as having no panel;
   - read the access-log lines on stdout, and check that no line bypasses the logger;
   - grep the output folder and the app's stdout and stderr for every secret value you sent
     (token, cookie, API key, password, card number, debug header). None may appear. Personal
@@ -392,7 +396,9 @@ sanitizers, test conventions).
 ## 8. Report
 
 The skill version (the ai-skills release it was installed from: `git describe --tags`, or the root `VERSION`); files changed; dependencies with versions and sources; the answers
-from step 2; the platform-builder handoff list ([charts.md](charts.md)); the migration note;
+from step 2; the platform-builder handoff list ([charts.md](charts.md)); the dashboard files; the migration note
+(for an access log that had a message, name the parsers, queries and alerts that must select
+`event_name=access_log` instead);
 functions the wrappers skipped and why; checks run and their results; the overhead budget used
 and both runs' numbers (p50, p99, CPU, RSS, errors, drops), or why the test couldn't run; the
 security checks and the metrics bind chosen per platform; a blocking handoff when the yml is

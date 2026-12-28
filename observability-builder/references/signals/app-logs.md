@@ -75,7 +75,7 @@ with the same name.
 | --- | --- | --- |
 | `time` | `timeUnixNano` | event time |
 | `level` | `severityText`, `severityNumber` | `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR` or `FATAL` |
-| `message` | `body` | the constant message |
+| `message` | `body` | the constant message; the [access log](access-log.md) has none and omits the key |
 | `logger` | instrumentation scope name | the logger's name |
 | `trace_id`, `span_id`, `trace_flags` | `traceId`, `spanId`, `flags` | omitted outside a span or when the span context is invalid (all zeros); `trace_flags` is the W3C flags byte, where bit 0 is *sampled*. SDKs that set the random-trace-id flag (bit 1) write `03` for a sampled trace, so test bit 0, never the whole byte |
 | `event_name` | `eventName` | only on event records: `exception`, `access_log`, `audit.<action>`, `health.probe.failed`, `job_run`, business events |
@@ -106,6 +106,7 @@ A fixed prefix that one collector regex maps to the native fields, the quoted me
 attributes as `key=value` pairs (logfmt; values with spaces are quoted). Inside the quoted
 message, `"` and `\` are escaped with a backslash. The pair `event_name=<name>` carries the
 native event name. Outside a span, the trace id, span id and trace flags are written as `-`.
+An access-log line has an empty message, `""`, so one pattern reads every line.
 
 ```text
 2026-01-15T09:15:02.123Z INFO 4bf92f3577b34da6a3ce929d0e0e4736 00f067aa0ba902b7 01 app.orders "order created" correlation.id=c-7f3a app.order.id=o-77

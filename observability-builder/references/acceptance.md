@@ -121,7 +121,7 @@ that claims an identity changes nothing.
 | Step logs | at `debug`, every wrapped call writes `started` and `finished` or `failed` with its duration; at `info` there are none; a call slower than `logging.application.slow_threshold` writes a WARN |
 | One logger | application code writes nothing past the app's logger: no plain `console`, `print` or `fmt.Println` lines on stdout or stderr |
 | Exception records | one ERROR record per failure with `exception.type`, `exception.message` and `exception.stacktrace`, arriving as one record, and no `exception` span event on the span; step logs carry span IDs at the policy's levels ([signals/errors.md](signals/errors.md)) |
-| Access log | one record per request at response end with only the allow-listed headers, cookies and body fields; raw `Cookie` and `Set-Cookie` are never logged ([signals/access-log.md](signals/access-log.md)) |
+| Access log | one record per request at response end, with no message (empty body, no `message` key), ERROR for 5xx, WARN for 4xx, INFO otherwise, parsed by the collector all the same; only the allow-listed headers, cookies and body fields; raw `Cookie` and `Set-Cookie` are never logged ([signals/access-log.md](signals/access-log.md)) |
 | Responses | no stack trace reaches an HTTP response, and the existing error response format is unchanged |
 | Audit log | where the service has audited actions, each writes one `audit.<action>` record with `app.audit.action`, `app.audit.outcome`, `app.audit.target.type`, `correlation.id`, `client.address` and the identity rows the code has ([data-model.md](data-model.md#logs-errors-and-trace-correlation)) |
 
@@ -135,6 +135,15 @@ that claims an identity changes nothing.
 | Labels | label values are bounded: methods, route templates or `unmatched`, dependency names, status codes; no user, session, tenant, organisation, account, customer, order, request, correlation, trace or span ids, raw URLs or paths, emails or free text |
 | Client calls | outbound calls made inside a request, job or WebSocket trace are measured; start-up calls and the SDK's own export calls are not, including exports that run from a timer that inherited a request's context ([signals/metrics.md](signals/metrics.md)) |
 | One path per series | with OTLP push on, the pushed app metrics don't repeat an ops metric from the scrape |
+| Runtime and process | every service and role exposes its stack's [runtime and process metrics](signals/metrics.md#runtime-and-process-metrics): CPU, memory, threads, descriptors, start time and the runtime's own. Under gunicorn or a forking job worker they are still there after real traffic and jobs, with no `pid` or per-worker label, and the CPU counter doesn't fall when a child ends |
+
+## Dashboards
+
+| Check | Passes when |
+| --- | --- |
+| Present | each service and role that serves `/metrics` has its file under `deploy/grafana/`, built by `scripts/dashboard.py` from its own scrape; an application with several roles under one name has one `<app>-<role>.json` per role, each with its own uid and title and filtered to its role ([backends/grafana.md](backends/grafana.md#service-dashboards)) |
+| Nothing empty by construction | each panel's metric family is in that service's scrape, apart from the pod row, which the cluster provides |
+| Queries | after the verify traffic the panels return data in Prometheus, with classic or native histograms; error panels may be empty |
 
 ## Exclusions
 
@@ -226,6 +235,7 @@ SIGTERM with telemetry still queued.
 | Memory | stays bounded — queues drop instead of growing |
 | Drops | are visible, through SDK self-metrics or a rate-limited warning |
 | Shutdown | finishes within the configured timeout, with the last spans, logs and profile interval delivered: a process that runs for less than one profile upload interval still sends a profile |
+| Worker restarts | under gunicorn or another pre-fork server, open file descriptors (`process_open_fds`, or `/proc/<pid>/fd` of the master and workers) return to the same level after repeated worker restarts (`max_requests`, or TTOU and TTIN); a count that grows with each restart is reported as an open risk, with the descriptors' types |
 
 Telemetry must never become a production dependency.
 

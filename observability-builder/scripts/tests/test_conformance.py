@@ -335,16 +335,17 @@ class ProfileChecks(unittest.TestCase):
         return ProfileUpload(1, "ingest", app, labels, sample_labels=sample or {})
 
     def test_static_labels_mirror_the_resource(self):
-        resource = {**SERVICE, **K8S, "telemetry.sdk.language": "python"}
+        resource = {**SERVICE, **K8S, "k8s.container.name": "app", "telemetry.sdk.language": "python"}
         good = {"service_namespace": "shop", "service_version": "1.2.3", "deployment_environment_name": "dev",
-                "k8s_namespace_name": "shop-dev", "k8s_pod_name": "orders-7d9c-x2k8p", "k8s_node_name": "worker-a1"}
+                "k8s_namespace_name": "shop-dev", "k8s_pod_name": "orders-7d9c-x2k8p", "k8s_node_name": "worker-a1",
+                "k8s_container_name": "app", "namespace": "shop-dev", "pod": "orders-7d9c-x2k8p", "container": "app"}
         spans = traces(span("GET /orders/{id}", "SERVER", "00000000000000a1", **ENTRY), resource=resource)
         self.assertEqual(rules(conformance.check([spans], [self.upload(good, {"controller": ["x"], "span_id": ["1"]})])), [])
         bad = {**good, "service_version": "9.9.9", "telemetry_sdk_language": "python", "trace_id": "t"}
-        del bad["k8s_node_name"]
+        del bad["k8s_node_name"], bad["pod"]
         found = conformance.check([spans], [self.upload(bad, {"user_id": ["u"]})])
         self.assertEqual(messages(found, "profile-label-mismatch"), ["static label service_version differs from the resource"])
-        self.assertEqual(len(messages(found, "profile-label-missing")), 1)
+        self.assertEqual(len(messages(found, "profile-label-missing")), 2)
         self.assertEqual(len(messages(found, "profile-label-prohibited")), 2)  # trace_id static, user_id sample
         self.assertEqual(len(messages(found, "profile-label-sdk-row")), 1)
         self.assertTrue(all(f.severity == "P2" for f in found if f.rule == "profile-label-sdk-row"))

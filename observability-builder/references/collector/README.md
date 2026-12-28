@@ -154,7 +154,7 @@ otelcol.processor.transform "lines" {
   log_statements {
     context    = "log"
     statements = [
-      `merge_maps(log.cache, ParseJSON(log.body), "upsert") where IsMatch(log.body, "^\\s*[{]") and IsMatch(log.body, "\"level\"") and IsMatch(log.body, "\"message\"")`,
+      `merge_maps(log.cache, ParseJSON(log.body), "upsert") where IsMatch(log.body, "^\\s*[{]") and IsMatch(log.body, "\"level\"") and (IsMatch(log.body, "\"message\"") or IsMatch(log.body, "\"event_name\""))`,
       `set(log.severity_text, ToUpperCase(log.cache["level"])) where IsString(log.cache["level"])`,
       `set(log.severity_number, SEVERITY_NUMBER_DEBUG) where log.severity_text == "DEBUG"`,
       `set(log.severity_number, SEVERITY_NUMBER_INFO) where log.severity_text == "INFO"`,
@@ -167,6 +167,7 @@ otelcol.processor.transform "lines" {
       `set(log.event_name, log.cache["event_name"]) where IsString(log.cache["event_name"])`,
       `set(instrumentation_scope.name, log.cache["logger"]) where IsString(log.cache["logger"])`,
       `set(log.body, log.cache["message"]) where IsString(log.cache["message"])`,
+      `set(log.body, "") where IsString(log.cache["event_name"]) and log.cache["message"] == nil`,
       `delete_matching_keys(log.cache, "^(time|level|message|logger|trace_id|span_id|trace_flags|event_name)$")`,
       `merge_maps(log.attributes, log.cache, "upsert")`,
     ]
@@ -312,7 +313,8 @@ or user.
   the SDK profiler writes from the same discovery: `service_namespace`, `service_version` and
   `deployment_environment_name` from the annotations, `k8s_namespace_name`, `k8s_pod_name` and
   `k8s_node_name` from `__meta_kubernetes_namespace`, `__meta_kubernetes_pod_name` and
-  `__meta_kubernetes_pod_node_name`. Never a pod UID label.
+  `__meta_kubernetes_pod_node_name`, plus `namespace`, `pod` and `container`
+  (`__meta_kubernetes_pod_container_name`, also `k8s_container_name`). Never a pod UID label.
 - Profiles travel over the Pyroscope protocol; check the collector's current support before
   routing OTLP profiles through it.
 

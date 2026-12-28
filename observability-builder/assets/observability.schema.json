@@ -50,7 +50,7 @@
           "$ref": "#/$defs/nonEmptyString"
         },
         "attributes": {
-          "description": "Kubernetes only: the pod identity from the downward API, k8s.namespace.name, k8s.pod.name and k8s.node.name; plus k8s.cluster.name where several clusters send to one backend, which the downward API doesn't provide, so the chart sets it per cluster. Other platforms (ECS, Lambda, Cloud Run, VM, plain Docker) get their rows from the SDK's platform detectors, not from here. The standard never adds k8s.pod.uid, service.instance.id, host.id, deployment.id, process.* or vcs.*, and never a per-request value. Values that resolve empty are dropped. Identity keys have their own fields.",
+          "description": "Kubernetes only: the pod identity from the downward API, k8s.namespace.name, k8s.pod.name and k8s.node.name; plus k8s.cluster.name where several clusters send to one backend, which the downward API doesn't provide, so the chart sets it per cluster, and k8s.container.name, which the chart sets too. Other platforms (ECS, Lambda, Cloud Run, VM, plain Docker) get their rows from the SDK's platform detectors, not from here. The standard never adds k8s.pod.uid, service.instance.id, host.id, deployment.id, process.* or vcs.*, and never a per-request value. Values that resolve empty are dropped. Identity keys have their own fields.",
           "type": "object",
           "propertyNames": {
             "pattern": "^[^\\s,=]+$",

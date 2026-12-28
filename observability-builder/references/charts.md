@@ -56,6 +56,8 @@ spec:
           valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
         - name: K8S_NODE_NAME
           valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+        - name: K8S_CONTAINER_NAME       # this container's name; the downward API has no field for it
+          value: app
         - name: K8S_CLUSTER_NAME         # only where several clusters send to one backend;
           value: prod-eu-1               #   from a cluster-level value
         - name: NO_COLOR                 # plus the framework's own colour switch
@@ -92,6 +94,7 @@ resource:
     k8s.pod.name: "${K8S_POD_NAME:-}"
     k8s.namespace.name: "${K8S_NAMESPACE_NAME:-}"
     k8s.node.name: "${K8S_NODE_NAME:-}"
+    k8s.container.name: "${K8S_CONTAINER_NAME:-}"
     k8s.cluster.name: "${K8S_CLUSTER_NAME:-}"   # dropped where the chart doesn't set it
 ```
 
@@ -147,6 +150,7 @@ Chart handoff — <service>
 [ ] Env OBS_SERVICE_NAME, OBS_SERVICE_NAMESPACE, OBS_SERVICE_VERSION, OBS_ENVIRONMENT
 [ ] Env OBS_*_ENDPOINT overrides for this environment, if any
 [ ] Downward-API env K8S_POD_NAME, K8S_NAMESPACE_NAME, K8S_NODE_NAME (no pod UID)
+[ ] Env K8S_CONTAINER_NAME with the container's own name
 [ ] Env K8S_CLUSTER_NAME from a cluster-level value, only where several clusters send to
     one backend
 [ ] Pod annotations resource.opentelemetry.io/: service.name, service.namespace,
