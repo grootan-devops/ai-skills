@@ -47,7 +47,7 @@ receiver writes; for transport `otlp` the same data arrives as OTLP logs (see
 | Page | meta | default `page.id`; URL scrubbed | `page_url` on every record |
 | View | on (`default` until set) | `faro.api.setView({ name })` with the route template on every route change, from the app's router hook | `event` `view_changed` (`toView`); `view_name` on every record |
 | Navigation (soft) | on (Faro 2.14 and later) | `getWebInstrumentations({ trackNavigation })` from `rum.track_navigation`; `experimental.trackNavigation` is deprecated | `event` `faro.navigation` |
-| User actions | on | names from `data-faro-user-action-name` only, never element text ([more](rum-recipes.md#user-actions)) | `event` `faro.user.action` with `userActionName`; events inside the action carry `event_data_action_name` and `_id`, exceptions and logs `context_action_name` and `_id` |
+| User actions | on | names from `data-faro-user-action-name` only, never element text ([naming and timeouts](rum-recipes.md#user-actions)) | `event` `faro.user.action` with `userActionName`; events inside the action carry `event_data_action_name` and `_id`, exceptions and logs `context_action_name` and `_id` |
 | Frustration | on (Faro 2.13 and later) | — | `event` `faro.frustration.rage_click`, `.dead_click`, `.error_click`; ordinary clicks send nothing. On 2.12, report it as pending the upgrade ([sdk-notes](../sdk-notes.md#browser-rum-grafana-faro)) |
 | CSP violations | on | — | `event` `securitypolicyviolation` with the directive and blocked URI (scrubbed) |
 | User | meta | `faro.api.setUser({ id })` with the opaque id from the verified session; nothing else | `user_id` on every record |
