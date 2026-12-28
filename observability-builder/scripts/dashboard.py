@@ -188,7 +188,9 @@ def runtime(language: str) -> list[Panel]:
             Panel("GC time", "percentunit",
                   [("go_gc_duration_seconds", rate("go_gc_duration_seconds_sum", "@I"), "{{@I}}")]),
             Panel("Longest GC pause", "s",
-                  [("go_gc_duration_seconds", 'max by (@I) (go_gc_duration_seconds{@S, quantile="1"})', "{{@I}}")]),
+                  # Prometheus 3 stores the quantile "1" as "1.0"
+                  [("go_gc_duration_seconds", 'max by (@I) (go_gc_duration_seconds{@S, quantile=~"1|1[.]0"})',
+                    "{{@I}}")]),
         ]
     elif language == "java":
         heap, nonheap = '{@S, area="heap"}', '{@S, area="nonheap"}'
