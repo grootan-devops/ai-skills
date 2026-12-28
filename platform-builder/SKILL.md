@@ -128,7 +128,9 @@ description from the project manifest or README, and ask when it is missing or g
 whether the application reads a configuration file; declare it as a file mount. Jobs, cronjobs,
 persistence, metrics and `global.tracing` are optional: add each only when the workload
 needs it, pair it with its tpl entrypoint and schema property, and otherwise leave it out of
-`values.yaml` and `values.schema.json`.
+`values.yaml` and `values.schema.json`. Observability wiring (`global.observability`, the
+`observability` values, their schema and template, and `docker-compose.grafana.yaml`) is
+observability-builder's: keep it as it is, and use that skill to add or change it.
 
 The image the chart deploys must be the image CI pushes: set the registry, pull secret and
 `image.repository` to the CI push path (ask when unknown). Choose the base image as the CI

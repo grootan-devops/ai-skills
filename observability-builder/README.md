@@ -37,6 +37,8 @@ ln -s "$(pwd)/observability-builder" ~/.claude/skills/observability-builder
 | `references/README.md` | Index of the standard: principles, data model, config, layout, hooks, signals (GenAI included), workloads (AI features, agents and MCP included), backends (Langfuse included), collector, charts, acceptance, SDK notes |
 | `references/instrument.md`, `references/audit.md` | The two workflows |
 | `assets/observability.schema.json` | JSON Schema for `observability.yml` |
+| `assets/helm/` | Chart values, values schema, the template that renders `observability.yml`, the pod annotations and the PodMonitor, and a role guard, for charts on helm-tpl-library |
+| `assets/compose/` | A Compose override with Grafana Alloy and `grafana/otel-lgtm`, its `observability.yml`, collector config and Tempo data source |
 | `assets/java/PprofExporter.java` | Template: the Java profiler's JFR snapshots as pprof, for backends without JFR |
 | `assets/go/langfuse/`, `assets/java/langfuse/` | Templates: the Langfuse exporter (export scope, content guard) and REST client (scores, prompts, datasets) for stacks without a Langfuse SDK |
 | `assets/js/faro/` | Templates for browser RUM with Grafana Faro: runtime config, start-up with every self-hosted feature and the three transports, the `beforeSend` scrubber, the React router and error hooks |

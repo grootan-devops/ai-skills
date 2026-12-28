@@ -356,7 +356,8 @@ def detect(root: Path, max_files: int = 20000) -> dict:
     result["telemetry"] = sorted(set(result["telemetry"]))
 
     for candidate in ("observability.yml", "AGENTS.md", "CONTRIBUTING.md", "README.md", "Dockerfile",
-                      "docker-compose.yml", "compose.yaml", "chart/Chart.yaml"):
+                      "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml",
+                      "chart/Chart.yaml", "chart/values.yaml", "chart/values.schema.json"):
         result["files"][candidate] = (root / candidate).is_file()
 
     health, go_http = set(), False

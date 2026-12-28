@@ -32,7 +32,7 @@ yet: say so instead of inferring their content.
 | Point telemetry at a backend: [overview](backends/README.md), [Grafana stack](backends/grafana.md) (service dashboards, trace to profile, RUM queries and a full Faro dashboard included), [Langfuse](backends/langfuse.md) (AI traces) | `backends/` | ready |
 | Run the collector, `faro.receiver` for browser RUM included | [collector/README.md](collector/README.md) | ready |
 | Import ready-made Grafana Alloy modules for the collector | — | planned |
-| Wire a Helm chart | [charts.md](charts.md) | ready |
+| Wire a Helm chart and Docker Compose, with per-role switches | [charts.md](charts.md), [chart pieces](../assets/helm), [local stack](../assets/compose) | ready |
 | Prove conformance | [acceptance.md](acceptance.md), overhead tests with `scripts/overhead.py` (services) and `scripts/rum_overhead.mjs` (pages) | ready |
 | Check an app's real exports with a local OTLP, Pyroscope, Faro and Langfuse receiver, and a model-provider stub | [acceptance.md](acceptance.md#local-receiver), [`scripts/receive.py`](../scripts/receive.py), [`scripts/llm_stub.py`](../scripts/llm_stub.py) | ready |
 

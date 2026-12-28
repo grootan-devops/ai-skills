@@ -1,0 +1,555 @@
+{
+  "$comment": "Fragment to merge into chart/values.schema.json: `properties.observability` at the root, `global.observability` under the chart's global definition as {\"$ref\": \"#/$defs/observabilityGlobal\"}, and the `$defs` entries.",
+  "properties": {
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resource": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "service": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            },
+            "attributes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "tracing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "exporter": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "timeout": {
+                  "$ref": "#/$defs/observabilityDuration"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "ca_file": {
+                      "type": "string"
+                    },
+                    "cert_file": {
+                      "type": "string"
+                    },
+                    "key_file": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "exclude_paths": {
+              "$ref": "#/$defs/observabilityStrings"
+            },
+            "trace_failed_probes": {
+              "type": "boolean"
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "prometheus": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "host": {
+                  "type": "string"
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                },
+                "path": {
+                  "type": "string"
+                },
+                "exclude_paths": {
+                  "$ref": "#/$defs/observabilityStrings"
+                }
+              }
+            },
+            "otlp": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "interval": {
+                  "$ref": "#/$defs/observabilityDuration"
+                },
+                "temporality": {
+                  "enum": [
+                    "cumulative",
+                    "delta",
+                    "lowmemory"
+                  ]
+                }
+              }
+            },
+            "scrape": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "jobLabel": {
+                  "type": "string"
+                },
+                "endpoints": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "logging": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "application": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "slow_threshold": {
+                  "$ref": "#/$defs/observabilityDuration"
+                }
+              }
+            },
+            "access_log": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "exclude_paths": {
+                  "$ref": "#/$defs/observabilityStrings"
+                },
+                "request": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "headers": {
+                      "$ref": "#/$defs/observabilityStrings"
+                    },
+                    "cookies": {
+                      "$ref": "#/$defs/observabilityStrings"
+                    },
+                    "body": {
+                      "$ref": "#/$defs/observabilityBody"
+                    }
+                  }
+                },
+                "response": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "headers": {
+                      "$ref": "#/$defs/observabilityStrings"
+                    },
+                    "body": {
+                      "$ref": "#/$defs/observabilityBody"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "profiling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "protocol": {
+              "enum": [
+                "pyroscope",
+                "otlp"
+              ]
+            },
+            "headers": {
+              "$ref": "#/$defs/observabilityHeaders"
+            },
+            "sample_rate": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "genai": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "content": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sample_ratio": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "max_chars": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "media": {
+                  "enum": [
+                    "reference",
+                    "upload"
+                  ]
+                }
+              }
+            },
+            "metrics": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "langfuse": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "type": "string"
+                },
+                "export": {
+                  "enum": [
+                    "app",
+                    "collector"
+                  ]
+                },
+                "scope": {
+                  "enum": [
+                    "ai_context",
+                    "ai_only"
+                  ]
+                },
+                "public_key": {
+                  "type": "string"
+                },
+                "secret_key": {
+                  "type": "string",
+                  "pattern": "^($|\\$\\{.+\\}$)"
+                },
+                "timeout": {
+                  "$ref": "#/$defs/observabilityDuration"
+                },
+                "flush_interval": {
+                  "$ref": "#/$defs/observabilityDuration"
+                },
+                "scores": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "rum": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "transport": {
+              "enum": [
+                "proxy",
+                "faro",
+                "otlp"
+              ]
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "api_key": {
+              "type": "string"
+            },
+            "api_key_file": {
+              "type": "string"
+            },
+            "session_sample_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "propagate_trace_origins": {
+              "$ref": "#/$defs/observabilityStrings"
+            },
+            "console_disabled_levels": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "trace",
+                  "debug",
+                  "log",
+                  "info",
+                  "warn",
+                  "error"
+                ]
+              }
+            },
+            "ignore_urls": {
+              "$ref": "#/$defs/observabilityStrings"
+            },
+            "allowed_query_params": {
+              "$ref": "#/$defs/observabilityStrings"
+            },
+            "track_resources": {
+              "type": "boolean"
+            },
+            "track_navigation": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "observabilityGlobal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cluster": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "otlp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "endpoint": {
+              "type": "string"
+            },
+            "protocol": {
+              "enum": [
+                "grpc",
+                "http/protobuf"
+              ]
+            },
+            "compression": {
+              "enum": [
+                "gzip",
+                "none"
+              ]
+            },
+            "insecure": {
+              "type": "boolean"
+            },
+            "headers": {
+              "$ref": "#/$defs/observabilityHeaders"
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "additionalLabels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "tracing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "sampler": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "ratio": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        },
+        "logging": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "format": {
+              "enum": [
+                "json",
+                "plain"
+              ]
+            },
+            "level": {
+              "enum": [
+                "trace",
+                "debug",
+                "info",
+                "warn",
+                "error",
+                "fatal"
+              ]
+            },
+            "output": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "stdout",
+                  "otlp"
+                ]
+              }
+            }
+          }
+        },
+        "profiling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "endpoint": {
+              "type": "string"
+            }
+          }
+        },
+        "rum": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "endpoint": {
+              "type": "string"
+            }
+          }
+        },
+        "genai": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "content": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "capture": {
+                  "enum": [
+                    "off",
+                    "redacted",
+                    "full"
+                  ]
+                }
+              }
+            },
+            "langfuse": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "base_url": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "observabilityDuration": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(ms|s|m|h)$"
+    },
+    "observabilityStrings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "observabilityHeaders": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "observabilityBody": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "$ref": "#/$defs/observabilityStrings"
+        },
+        "full": {
+          "type": "boolean"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        }
+      }
+    }
+  }
+}

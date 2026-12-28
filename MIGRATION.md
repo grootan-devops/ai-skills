@@ -26,6 +26,12 @@ Projects instrumented with `observability-builder` keep working. `observability 
 - **Profile labels.** Set `K8S_CONTAINER_NAME` in the chart and `k8s.container.name` in
   `observability.yml`, add the `namespace`, `pod` and `container` labels, and map them in
   `tracesToProfiles`.
+- **Chart and Compose files.** `observability instrument` writes them now. A chart wired by
+  hand from an earlier handoff list keeps working; moving it to `global.observability` and
+  `observability` renames values, so change the environment values with it: `global.tracing`,
+  `global.metrics` and a `metrics:` block become `global.observability.tracing`,
+  `global.observability.metrics` and `observability.metrics.scrape`. Where a GitOps tool passes
+  one values file per release, set each role's `observability.<signal>.enabled` guards there.
 
 ### Verify
 

@@ -145,6 +145,21 @@ that claims an identity changes nothing.
 | Nothing empty by construction | each panel's metric family is in that service's scrape, apart from the pod row, which the cluster provides |
 | Queries | after the verify traffic the panels return data in Prometheus, with classic or native histograms; error panels may be empty |
 
+## Deployment files
+
+For a project with a Helm chart or Compose files ([charts.md](charts.md)).
+
+| Check | Passes when |
+| --- | --- |
+| Where and how | `global.observability` holds the collector, receiver and Langfuse addresses and one switch per signal; the top-level `observability` holds how the application emits; no `version` key |
+| Defaults | with the default values only logs are on, and no PodMonitor is rendered |
+| Listed | every setting is in the values, nested block YAML, each with its comment, in the chart's key order and alignment; only the sections of signals the service has |
+| Schema | `values.schema.json` accepts the values, and rejects a misspelt observability key and a literal secret |
+| Render | `helm template` with defaults, everything on and each role gives an `observability.yml` that `validate.py` accepts, with the annotations, env, metrics port, mount and monitor |
+| Every container | each container, job and cronjob that runs the application has the env and the mount |
+| Roles | each role values file switches off the signals the role can't use, and the report says how to set the same where one values file is passed |
+| Compose | `docker compose config` succeeds with the override; the stack shows each service's logs, traces, metrics and profiles under its own name |
+
 ## Exclusions
 
 | Check | Passes when |
