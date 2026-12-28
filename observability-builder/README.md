@@ -41,8 +41,8 @@ ln -s "$(pwd)/observability-builder" ~/.claude/skills/observability-builder
 | `assets/compose/` | A Compose override with Grafana Alloy and `grafana/otel-lgtm`, its `observability.yml`, collector config and Tempo data source |
 | `assets/java/PprofExporter.java` | Template: the Java profiler's JFR snapshots as pprof, for backends without JFR |
 | `assets/go/langfuse/`, `assets/java/langfuse/` | Templates: the Langfuse exporter (export scope, content guard) and REST client (scores, prompts, datasets) for stacks without a Langfuse SDK |
-| `assets/js/faro/` | Templates for browser RUM with Grafana Faro: runtime config, start-up with every self-hosted feature and the three transports, the `beforeSend` scrubber, the React router and error hooks |
-| `assets/grafana/rum-dashboard.json` | The Grafana OSS dashboard for Faro data in Loki and Tempo: 68 panels covering every field the frontend sends (overview, Core Web Vitals and their attribution, page loads and resources, errors and console, user journeys and frustration, API calls and traces, CSP and custom signals) |
+| `assets/js/faro/` | Templates for browser RUM with Grafana Faro: runtime config, start-up with every self-hosted feature and the three transports, the `beforeSend` scrubber, the React router and error hooks, a script-tag entry and a source-map CI script |
+| `assets/grafana/rum-dashboard.json` | The Grafana OSS dashboard for Faro data in Loki and Tempo: 112 panels with drill-downs (web vitals and attribution, page loads and resources, errors, sessions and users, browser requests, user actions, a three-step journey, traces, CSP and custom signals) ([details and limits](references/backends/grafana.md#browser-rum)) |
 | `assets/grafana/python-http-service-dashboard.json` | The generic Python + HTTP service metrics dashboard (HTTP by route, outbound calls, runtime, pods, collapsed jobs and WebSocket rows), written by `scripts/dashboard.py --all --language python` |
 | `assets/js/langfuse/` | Templates for Node and TypeScript: the export scope, the content guard, the guarded processor proxy, env-free OTLP transports and the score client, around Langfuse's JS SDK |
 | `scripts/` | The tools below |
@@ -67,6 +67,12 @@ Python 3.10+ with PyYAML; `jsonschema` is used when installed.
 
 ## Changes
 
+- 2026-12-29 (release 4.11.0), browser RUM on Grafana Faro.
+  - **Faro:** the templates and pages are for 2.18.0 and need 2.14 or later.
+  - **Recipes:** `signals/rum-recipes.md`, a script-tag build and a source-map CI script.
+  - **Dashboard:** rebuilt, with drill-downs, user actions, a journey row and counts that stay
+    exact above Loki's series limit.
+  - **Scrubber:** API paths stay readable, and fields `faro.receiver` drops are kept.
 - 2026-12-29 (release 4.10.0).
   - **Metrics:** every stack and role exports its process and runtime metrics, under gunicorn and
     forking job workers too.

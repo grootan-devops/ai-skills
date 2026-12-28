@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.11.0] - 2026-12-29
+
+### Added
+
+- `observability-builder`: browser RUM recipes (`references/signals/rum-recipes.md`): custom signals, user actions, page ids, ignored URLs, sessions, sampling with a bot filter, errors and "Script error.", console objects, React Router 4, 5 and 6 and component timings, custom spans and Server-Timing, an app's own OpenTelemetry-JS provider, micro-frontends, a script tag, injection by a reverse proxy, source maps in CI and report-only CSP.
+- `observability-builder`: `assets/js/faro/script-tag.ts` builds the templates into one script for an app that can't bundle, and `sourcemaps.sh` moves source maps out of a build into one directory per release.
+- `observability-builder`: `startRum` takes `faro`, `tracing` and `webInstrumentations` options. What the standard fixes (the scrubber, geolocation off, the trace origin list) can't be changed through them.
+
+### Changed
+
+- `observability-builder`: the RUM templates and pages are for Faro 2.18.0 and need 2.14 or later. Navigation instrumentation is set on `getWebInstrumentations`, since `experimental.trackNavigation` is deprecated.
+- `observability-builder`: the RUM dashboard is rebuilt: 112 panels in 13 rows, with drill-downs, hidden errors, user actions with error rates, a three-step journey, and session and user counts that stay exact above Loki's series limit. It has the same uid; its `env` variable is now `environment`.
+- `observability-builder`: the scrubber keeps API and asset paths readable. It judges a URL or path segment by segment, where it used to redact the whole path once it reached 32 characters. In a URL or path, a token of 20 or more characters that mixes upper case, lower case and digits, or is hex, is redacted; a key under 20 characters, or a single-case one under 32, now passes.
+- `observability-builder`: the scrubber keeps what `faro.receiver` drops (exception fingerprint and fatal flag, the user action's name and id) in the context, and keeps a full git SHA under version, release and commit names.
+
+### Fixed
+
+- `observability-builder`: the scrubber removes the query of a relative URL at the start of a text or after a space (`/callback?code=…`), masks emails written with `%40`, and no longer leaves attributes such as `params` or `items` unscrubbed.
+
 ## [4.10.0] - 2026-12-29
 
 ### Added

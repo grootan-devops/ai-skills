@@ -74,7 +74,7 @@ the user. The rules ([signals/rum.md](signals/rum.md#safety)):
   span attributes included. It removes query values not on `rum.allowed_query_params`,
   fragments and user info from every URL, masks emails, and redacts credentials, JWTs,
   token-like strings, Luhn-valid card numbers and secret-named fields. It drops personal user
-  fields and keeps identifiers, timestamps and sizes. An item it can't scrub is dropped. OAuth
+  fields and keeps identifiers, timestamps, sizes and full git SHAs under version names. An item it can't scrub is dropped. OAuth
   callback pages (`?code=…&state=…`) are the usual leak: their query never leaves the page.
 - **Nothing personal is set.** `setUser({ id })` with the opaque id only. Event attributes and
   measurement contexts hold bounded values; error messages are written without personal data.

@@ -7,6 +7,30 @@ To upgrade, apply every section after your installed version up to the target, o
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns existing projects with the current standards) and **Verify**.
 
+## 4.11.0
+
+Projects instrumented with `observability-builder` keep working. Projects with browser RUM apply
+the steps below with `observability instrument` or by copying the templates again.
+
+### Recommended
+
+- **Faro release.** The templates need Faro 2.14 or later: upgrade every `@grafana/faro-*`
+  package to one release before copying them.
+- **Templates.** Copy `init.ts` and `scrub.ts` from `observability-builder/assets/js/faro`. The new
+  scrubber fixes query values that stayed in relative URLs, and the dashboard's action error
+  panels need the action fields it copies. It lets a key under 20 characters, or a
+  single-case one under 32, through in a URL path: if a route carries one, mask it in the app.
+- **Dashboard.** Import `observability-builder/assets/grafana/rum-dashboard.json` over the old one
+  (same uid). Update links and bookmarks that set `var-env` to `var-environment`, and set
+  Step 1, 2 and 3 for the journey row.
+- **Source maps.** Replace a hand-written move step with `assets/js/faro/sourcemaps.sh`.
+
+### Verify
+
+- The browser checks in `observability-builder/references/acceptance.md` pass, and no canary
+  reaches a batch, span or Loki line.
+- A user action that fails shows in the dashboard's "User actions" row as erroneous.
+
 ## 4.10.0
 
 Projects instrumented with `observability-builder` keep working. `observability instrument` or

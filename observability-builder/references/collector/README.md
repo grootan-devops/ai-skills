@@ -239,8 +239,10 @@ same name.
 
 ### Browser RUM (`faro.receiver`)
 
-Tested with Alloy 1.21 and Faro 2.13 on all three transports. Replace the origins and the
-paths; the key is read from a mounted file.
+Tested with Alloy 1.23 and Faro 2.18.0 on transport `faro` (all three transports with Alloy 1.21
+and Faro 2.13). Replace the origins and the paths; the key is read from a mounted file. Stage the
+maps per release with [`sourcemaps.sh`](../../assets/js/faro/sourcemaps.sh)
+([recipe](../signals/rum-recipes.md#source-maps-in-ci)).
 
 ```alloy
 faro.receiver "rum" {

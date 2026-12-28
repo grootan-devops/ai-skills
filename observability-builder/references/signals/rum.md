@@ -7,10 +7,16 @@ Grafana Alloy's `faro.receiver`, which writes logs to Loki and traces to Tempo. 
 below works self-hosted with open-source Alloy, Loki, Tempo and Grafana. Grafana Cloud-only
 features (session replay, geolocation, the Frontend Observability app) are out of scope.
 
-This page states what Faro 2.13 does, verified end to end against Alloy 1.21 on all three
-transports. Check the installed release's types and changelog before relying on an option
-([sdk-notes.md](../sdk-notes.md)). The templates in [`assets/js/faro/`](../../assets/js/faro/README.md)
-implement this page.
+This page states what Faro 2.18.0 does, checked end to end against Alloy 1.23 with transport
+`faro` (`proxy` too for the script-tag build). Transports `proxy` and `otlp` were last checked
+with Faro 2.13 and Alloy 1.21. Check the installed release's types and changelog before relying
+on an option ([sdk-notes.md](../sdk-notes.md)). The templates in
+[`assets/js/faro/`](../../assets/js/faro/README.md) implement this page, and
+[rum-recipes.md](rum-recipes.md) covers the options a project turns on only when it needs them.
+
+The templates need Faro 2.14 or later and type-check on 2.16.1 and 2.18.0. 2.18.0 came out on
+2026-12-18: under the 14-day rule, pin 2.16.1 until 2027-01-01 unless the project's owner asks
+for 2.18.0.
 
 ## Packages
 
@@ -40,8 +46,8 @@ receiver writes; for transport `otlp` the same data arrives as OTLP logs (see
 | Sessions | on | `sessionTracking: { enabled: true, persistent: false, samplingRate }` | `event` `session_start`, `session_resume`, `session_extend`; `session_id` on every record |
 | Page | meta | default `page.id`; URL scrubbed | `page_url` on every record |
 | View | on (`default` until set) | `faro.api.setView({ name })` with the route template on every route change, from the app's router hook | `event` `view_changed` (`toView`); `view_name` on every record |
-| Navigation (soft) | **off** (experimental) | `experimental: { trackNavigation: true }` | `event` `faro.navigation` |
-| User actions | on | names from `data-faro-user-action-name` only, never element text | `event` `faro.user.action` with `userActionName`; spans and events inside the action carry its name |
+| Navigation (soft) | on (Faro 2.14 and later) | `getWebInstrumentations({ trackNavigation })` from `rum.track_navigation`; `experimental.trackNavigation` is deprecated | `event` `faro.navigation` |
+| User actions | on | names from `data-faro-user-action-name` only, never element text ([more](rum-recipes.md#user-actions)) | `event` `faro.user.action` with `userActionName`; events inside the action carry `event_data_action_name` and `_id`, exceptions and logs `context_action_name` and `_id` |
 | Frustration | on (Faro 2.13 and later) | — | `event` `faro.frustration.rage_click`, `.dead_click`, `.error_click`; ordinary clicks send nothing. On 2.12, report it as pending the upgrade ([sdk-notes](../sdk-notes.md#browser-rum-grafana-faro)) |
 | CSP violations | on | — | `event` `securitypolicyviolation` with the directive and blocked URI (scrubbed) |
 | User | meta | `faro.api.setUser({ id })` with the opaque id from the verified session; nothing else | `user_id` on every record |
@@ -144,11 +150,12 @@ an item it can't scrub is dropped ([safe-capture.md](../safe-capture.md#browser-
 | Data | Rule |
 | --- | --- |
 | URLs (page, resources, fetch spans, navigation, CSP, stack frames, URLs inside messages) | query values not in `rum.allowed_query_params` and fragments removed, user info removed |
-| Emails in any text | masked: `j***@example.com` |
-| Bearer and Basic credentials, JWTs, long token-like strings, card numbers (Luhn-checked) | `[redacted]` |
+| Emails in any text, `%40` form included | masked: `j***@example.com` |
+| Bearer and Basic credentials, JWTs, long token-like strings, card numbers (Luhn-checked) | `[redacted]`. A token-like string is 32 or more characters with letters and digits. In a URL or path each segment is judged on its own, so ordinary API paths stay readable; there a segment is also a token from 20 characters when it mixes upper case, lower case and digits, or is hex. A long camelCase name with a digit can be redacted too. **A shorter key in a path passes, and so does a single-case one that isn't hex** (it looks like a ULID or cuid record id): keep secrets out of paths |
 | Fields named like secrets (password, token, key, authorization, cookie, card) | `[redacted]` |
 | `user.email`, `user.username`, `user.fullName`, `user.attributes`; `user.email`/`user.name` span and event attributes | dropped |
-| Identifiers, timestamps, durations and sizes | kept as they are |
+| Identifiers, timestamps, durations and sizes | kept as they are. `page.id` is scrubbed as text, since it can be built from the path |
+| Version, release, commit and fingerprint values | a full 40 or 64 character SHA at the end is kept; any other text is scrubbed like the rest |
 | Input values, element text, DOM content | never captured: Faro doesn't record them, and user-action names come from `data-faro-user-action-name` |
 
 The scrubber is a backstop. Code still never puts personal data into `setUser`, event
@@ -166,13 +173,45 @@ attributes, measurement contexts or log messages.
   app: +45 KB gzip initial JS, a 26 KB lazy tracing chunk, +12 ms FCP and LCP at 4x CPU
   slowdown, no added blocking time or INP.
 
+## What faro.receiver drops
+
+The receiver writes a fixed list of fields. These are sent by the page and never reach Loki
+(Alloy 1.23):
+
+| Field | Effect | What to do |
+| --- | --- | --- |
+| Exception `fingerprint` and `fatal` | The `hash` label of an exception is computed from its message only, so a custom grouping is lost | The template's scrubber copies them to `context_fingerprint` and `context_fatal`. Group on those in LogQL |
+| `action` (the user action a record belongs to) | Errors and events can't be tied to an action | The scrubber copies name and id to `context_action_name` and `context_action_id`, on events `event_data_action_name` and `event_data_action_id` |
+| App `gitHash`, `bundleId`, `installationId` | No commit or bundle on a record | Make `service.version` the commit SHA, or set a session attribute `commit` (below) |
+| User `fullName`, `roles`, `hash`; session overrides | Not stored | `user.id` is the only user field the standard sends |
+
+**Commit linking.** Both ways keep a full 40-character SHA under `version` or `commit`; a
+shortened one is short enough to pass anyway:
+
+```ts
+void startRum(cfg, { faro: { sessionTracking: { session: { attributes: { commit: '<sha set at build time>' } } } } });
+```
+
+A record then has `app_version` or `session_attr_commit`; add a data link on that field in
+Grafana to open the commit. Transport `otlp` doesn't pass through `faro.receiver`.
+
+## Upgrading from 2.13
+
+No release from 2.14 to 2.18 is marked as breaking. What changes behaviour:
+
+- **2.14:** navigation instrumentation is on by default (`faro.navigation` events). Replace
+  `experimental.trackNavigation` with `getWebInstrumentations({ trackNavigation })`.
+- **2.15:** frustration thresholds are configurable (`frustrationInstrumentation`).
+- **2.17:** frustration events also carry `event_data_elementPath` and
+  `event_data_userActionName`; a click that changes the URL counts as answered.
+- **2.18:** `TracingInstrumentation` accepts `routing` for micro-frontends.
+
 ## What RUM does not do
 
 - No session replay, heatmaps or geolocation (Grafana Cloud only).
 - No metrics from the page: web vitals are measurements (log lines). Dashboards and alerts
   derive metrics from them with LogQL, Loki recording rules or Alloy `loki.process`
   ([backends/grafana.md](../backends/grafana.md#browser-rum)).
-- No profiles: `FaroProfiler` measures React component render time as measurements, not
-  Pyroscope profiles.
+- No profiles: `FaroProfiler` sends React component timings as spans, not Pyroscope profiles.
 
 [Documentation index](../README.md)

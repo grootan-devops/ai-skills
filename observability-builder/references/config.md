@@ -178,7 +178,7 @@ rum:                                         # browser RUM with Grafana Faro (si
   ignore_urls: []                            # URLs never traced or timed, as regular expressions
   allowed_query_params: []                   # query parameters whose values may stay in URLs
   track_resources: true                      # every resource timing, not only fetch and XHR
-  track_navigation: true                     # soft navigations (Faro's experimental.trackNavigation)
+  track_navigation: true                     # soft navigations (faro.navigation events)
 ```
 
 Each section is described on its signal page: [traces](signals/traces.md),
