@@ -7,10 +7,11 @@ description: >-
   argocd-gitops-tpl-library; Komodo planned). Use for repository onboarding,
   library migrations, deployment wiring, platform compliance reviews, any change
   to a Dockerfile, chart, chart README or CI file (including one made while
-  deploying), and for `platform env add|update|audit|clone` and `platform app
-  add|promote`: bootstrapping, cloning and auditing GitOps environments, adding
-  or promoting apps that meet the cluster's workload rules, and wiring each
-  app's CI deploy job, automatic or manual.
+  deploying; a chart's observability wiring is observability-builder's), and for
+  `platform env add|update|audit|clone` and `platform app add|promote`:
+  bootstrapping, cloning and auditing GitOps environments, adding or promoting
+  apps that meet the cluster's workload rules, and wiring each app's CI deploy
+  job, automatic or manual.
 ---
 
 # Platform Builder
