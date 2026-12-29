@@ -133,24 +133,45 @@ python3 scripts/dashboard.py <scratch>/worker.prom --service shop --role worker 
 Faro records arrive in Loki as logfmt lines labelled `app_name`, `app_environment` and `kind`
 (`exception`, `log`, `event`, `measurement`), and browser spans arrive in Tempo
 ([signals/rum.md](../signals/rum.md)). Grafana OSS has no frontend app, so the skill ships its own
-dashboard, [`assets/grafana/rum-dashboard.json`](../../assets/grafana/rum-dashboard.json), built
-from the fields Faro really sends (not a copy of a public dashboard). It has 68 panels in eight
-rows, and every one of its 97 queries was checked to return data from a live Faro run (Faro
-2.13, Alloy 1.21, Loki 3.7, Tempo 3.1, Grafana 13.2):
+dashboard,
+[`assets/grafana/rum-dashboard.json`](../../assets/grafana/rum-dashboard.json), built from the
+fields Faro really sends. It has 112 panels in 13 rows. All 196 queries returned data in a live
+run (Faro 2.18.0, Alloy 1.23, Loki 3.7, Tempo 3.1, Grafana 13.4). Import it and pick the Loki
+and Tempo data sources; nothing in it names an app or an environment.
 
 | Row | What it shows |
 | --- | --- |
-| Overview | sessions, page loads, views, exceptions, exceptions per 100 page loads, signed-in users, activity over time, records by kind |
-| Core Web Vitals | LCP, INP, CLS, FCP and TTFB p75 with good and poor thresholds, trends, ratings per vital, vitals per view |
-| Web vital attribution | LCP phases (TTFB, resource load delay and duration, render delay), LCP elements and resources, INP phases and long-animation-frame script, style and layout time, slowest interactions and their scripts, TTFB phases, FCP after first byte, layout-shift sources |
-| Page loads and resources | page-load and network timings, resources by type, size and cache, slowest and render-blocking resources, failed resources |
-| Errors and console | exceptions by type, browser and release, top messages, console logs by level, the de-minified stacks |
-| User journeys and frustration | user actions and their duration, views and transitions, soft-navigation time, rage, dead and error clicks by view and element, sessions by browser and device, session lifecycle, releases |
-| API calls from the browser | fetch duration per API host, calls by status, failures, the slowest calls with their trace ids, the browser → API traces from Tempo |
-| CSP violations and custom signals | violations by directive and blocked source, the app's own events and measurements |
+| Overview | sessions, users, page loads, route changes, errors, error session rate, failed requests, frustrated clicks, activity |
+| Core Web Vitals, attribution | LCP, INP, CLS, FCP and TTFB p75 with thresholds, per route and per browser; LCP, INP and TTFB phases, elements, resources, long scripts, layout-shift sources |
+| Page views and navigation, resources | successful and failed page loads, performance by path, views and transitions, navigation and network timings, releases; resources by type, host and cache, slow, blocking and failed ones |
+| Errors | exceptions by type, release, message, browser, path and user action, every occurrence, de-minified stacks, console logs |
+| Sessions and users | lifecycle, recent sessions, sessions with errors, users, browsers and devices, one session's timeline and traces |
+| Browser HTTP requests | rate, errors and duration, percentiles, status codes, timing phases, by host and by endpoint, each request with its trace |
+| User actions | executions, erroneous ones and error rate, duration, their requests and errors, frustration clicks |
+| Events and logs | custom events and measurements, sessions per route, action and event, console logs, all events |
+| Critical user journey | sessions that reached each of three steps (a route, action or event), conversion, errors at step 1 |
+| Traces, CSP violations | browser to API traces, slow and failed requests; violations by directive and source |
 
-Filters: app, environment, view (regex on the route template) and browser (regex). Import it
-with the Loki and Tempo data sources selected; nothing in it names an app or an environment.
+**Filters.** App, environment; version, page, route, browser and browser version (regex).
+Clicking a session, error, browser, path, host or action sets that filter; an error can also be
+hidden. "Clear drill-down" resets the clicked ones. Set Step 1, 2 and 3 for the journey row.
+
+**What panels need from the app.** Route panels need `setView` (the router hook), users
+`setRumUser`, action panels `data-faro-user-action-name`, custom panels the `push*` calls,
+traces `rum.propagate_trace_origins`, CSP panels a policy header (report-only works). Errors
+inside actions need the template's scrubber, which copies the action onto each record.
+
+**Limits.**
+
+- It reads what `faro.receiver` writes (transports `faro` and `proxy`, with the labels
+  `app_name`, `app_environment` and `kind`). It doesn't read transport `otlp` data.
+- Session and user counts stay exact above Loki's default `max_query_series` (500); checked
+  with 700 sessions. A breakdown by endpoint, path, resource or element fails above 500 groups:
+  narrow the range or filter. Tempo panels were not load-tested.
+- Tables of messages group the latest 5000 records; record tables list the latest 500.
+- The journey counts sessions that did all three steps, in any order.
+- INP and CLS are sent when the page is hidden, so they belong to the view shown then.
+- No geolocation (`faro.receiver` records no client address) and no session replay.
 
 | View | Query |
 | --- | --- |

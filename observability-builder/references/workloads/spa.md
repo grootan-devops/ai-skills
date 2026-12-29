@@ -45,6 +45,8 @@ nginx default.conf                   # JSON access log, CSP, /observability.json
 - Move the `.map` files out of the served output in the build, and deliver them to the
   directory Alloy's `faro.receiver` reads, for example a volume or an object-store sync per
   release (`location` `path` may contain `{{ .Release }}`). nginx also answers 404 for `\.map$`.
+  [`sourcemaps.sh`](../../assets/js/faro/sourcemaps.sh) does the move
+  ([recipe](../signals/rum-recipes.md#source-maps-in-ci)).
 - With hidden maps and `download = false` on the receiver, Alloy makes no outbound requests
   ([collector](../collector/README.md#browser-rum-faroreceiver)).
 

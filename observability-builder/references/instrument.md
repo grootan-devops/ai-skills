@@ -247,7 +247,10 @@ Work in this order so each step builds on the previous one:
 13. Browser RUM, when the project has pages and RUM is on ([signals/rum.md](signals/rum.md),
     [workloads/spa.md](workloads/spa.md), [workloads/fullstack.md](workloads/fullstack.md#page-side-browser-rum)):
     - copy `assets/js/faro` into the page's module (`src/observability/rum/`); pin every Faro
-      package to one release;
+      package to one release, 2.14 or later;
+    - take options from [signals/rum-recipes.md](signals/rum-recipes.md) only where the app
+      needs them (sampling, persistent sessions, micro-frontends, another router, a script tag
+      or proxy injection for an app that can't bundle);
     - start it from the entry without blocking the render, from the runtime config (an SPA's
       mounted `observability.json` with a RUM-off default in the image, or the fullstack
       server's rendered config script), never from build-time variables;
@@ -259,7 +262,9 @@ Work in this order so each step builds on the previous one:
     - for transport `proxy`, the nginx location or route handler; the CSP `connect-src`;
     - the handoff for the receiver: Alloy `faro.receiver` with exact CORS origins, rate limiting,
       the payload cap, `download = false`, the source-map volume and, for transport `faro`, a
-      TLS ingress for `/collect` only ([collector](collector/README.md#browser-rum-faroreceiver)).
+      TLS ingress for `/collect` only ([collector](collector/README.md#browser-rum-faroreceiver));
+    - for a Grafana backend, the dashboard `assets/grafana/rum-dashboard.json`
+      ([backends/grafana.md](backends/grafana.md#browser-rum)).
 14. Shutdown: flush on signals and before every explicit process exit.
 15. `observability.yml` and the dependency manifest: exact pins, the lockfile updated
     ([overhead-and-security.md](overhead-and-security.md#supply-chain)). Leave lockfiles to the

@@ -230,6 +230,7 @@ the local receiver's `/collect`, or against Alloy, Loki and Tempo:
 | Records | exceptions, error logs (`console.error`), events (session start, performance navigation and resources, `view_changed`, `faro.navigation`, `faro.user.action`, rage, dead and error clicks, the CSP violation, custom events) and measurements (LCP, CLS, INP, FCP, TTFB with attribution, custom) all arrive |
 | Metas | `app.name`, `app.version`, `app.environment` equal the service rows; `sdk.*`; a session id on every record; `user.id` only when signed in |
 | Views | `view.name` is the route template (`/orders/:id`) after each route change, never `default` past the first page |
+| Recipes | each option the project turned on ([rum-recipes.md](signals/rum-recipes.md)) shows its effect in Loki or Tempo |
 | Errors | each failure is one exception: a handler error, an unhandled rejection, a render error reported by the route's error element; `console.error` is an error log, not a second exception. Through Alloy, stacks are de-minified |
 | Traces | the page's fetch span and the API's `SERVER` span share one trace; only the listed API origins receive `traceparent`; an unsampled session sends none |
 | Scrubbing | no canary (a URL query value, typed input, an email set on the user, a token in a message) in any batch, span or Loki line; emails in messages appear only masked; no `user.email` or `user.name` anywhere |

@@ -186,13 +186,13 @@ check it on the ECS stub ([acceptance.md](acceptance.md#platform-resource)).
 
 ## Browser RUM (Grafana Faro)
 
-Seen with Faro 2.13 (`@grafana/faro-web-sdk`, `-web-tracing`, `-react`,
-`-transport-otlp-http`), React 19, React Router 8, Vite 8 and Alloy 1.21 on all three
-transports ([signals/rum.md](signals/rum.md)).
+Seen with Faro 2.18.0 (`@grafana/faro-web-sdk`, `-web-tracing`, `-react`), React 19, React
+Router 8, Vite 8 and Alloy 1.23. The OTLP transport rows were last seen with Faro 2.13 and
+Alloy 1.21 ([signals/rum.md](signals/rum.md)).
 
 | Topic | Behaviour | What to do |
 | --- | --- | --- |
-| Navigation | `NavigationInstrumentation` is in `getWebInstrumentations()`, but filtered out unless `experimental.trackNavigation` is true | Set `experimental: { trackNavigation: true }` |
+| Navigation | On by default since 2.14; `experimental.trackNavigation` is deprecated (still filters when `false`) | Set `trackNavigation` on `getWebInstrumentations` |
 | Resource timing | Without `trackResources`, only fetch and XHR timings are sent | Set `trackResources: true`; the scrubber strips their query values |
 | Web-vitals attribution | Off by default (`trackAttributionSources`), since its fields can hold URLs and DOM selectors | Turn it on; the scrubber handles the URLs |
 | Router integration | `withFaroRouterInstrumentation` sends `route_change` events with the template, but never calls `setView`: every record keeps `view_name=default` | Call `setView` with the template from the router's state (the template's `instrumentRouter`) |
@@ -207,7 +207,12 @@ transports ([signals/rum.md](signals/rum.md)).
 | Receiver labels | `faro.receiver` writes no Loki labels unless `extra_log_labels` names them; an empty value takes the record's field | `extra_log_labels = { app_name = "", app_environment = "", kind = "" }` |
 | Receiver address | `faro.receiver` listens on `127.0.0.1:12347` by default | `listen_address = "0.0.0.0"` behind the ingress or service |
 | Package status | `@opentelemetry/sdk-trace-web` 2.x (a web-tracing dependency) prints a deprecation notice at install | Harmless; keep the version Faro pins |
-| Releases | Frustration events (rage, dead and error clicks) come with Faro 2.13; 2.12 has the rest of the feature table. The 14-day rule applies to Faro too | Pin the newest release at least 14 days old; on an older one, report frustration as pending the upgrade. The templates work on 2.12 |
+| Releases | Frustration events came with 2.13, default navigation with 2.14. The templates need 2.14 or later. The 14-day rule applies to Faro too | Pin the newest release at least 14 days old; upgrade an older one before copying the templates |
+| Dropped fields | `faro.receiver` drops exception `fingerprint` and `fatal`, the record's `action`, and app `gitHash` and `bundleId` | See [signals/rum.md](signals/rum.md#what-faroreceiver-drops) |
+| `ignore_urls` strings | Faro reads a string as "the URL contains it"; OpenTelemetry matches it against the whole URL | Pass `RegExp`s (the template's `urlPatterns`) |
+| `FaroProfiler` | Records nothing without `ReactIntegration`, or for a component created before tracing loaded | See [rum-recipes.md](signals/rum-recipes.md#react) |
+| React Router 4 and 5 | `route_change` is sent on leaving a route and describes it | Count views from `view_changed` |
+| `setPage` | Later records keep the `page_url` of the call | Use `generatePageId` or `setView` |
 | Soft navigations | `faro.navigation` can miss a history `back`; `view_changed` from the router hook still covers it | Count views from `view_changed`, not `faro.navigation` |
 | `@grafana/faro-web-sdk` `faro-core` | The web SDK depends on `faro-core` with a caret range, so npm can resolve a newer core than the web SDK you pinned | Pin `@grafana/faro-core` too (an `overrides` entry) so every Faro package is on one release |
 
