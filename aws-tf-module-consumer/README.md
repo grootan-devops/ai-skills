@@ -32,6 +32,7 @@ Terragrunt layout of the library.
 
 ### Design
 
+- "What AWS architecture do you suggest for this project?" (in the folder of the app)
 - "Which architecture would you use when users upload invoices and we read them every night?"
 - "A queue or an event bus for our order events, and which module is that?"
 - "We need search over our product manuals. Which service, which module, and why not another?"

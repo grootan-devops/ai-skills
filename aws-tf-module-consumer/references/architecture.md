@@ -8,14 +8,18 @@ workaround and no own resource.
 
 ## Design
 
-1. **Write down the needs**, one line each, in their words. From [Find out what is missing](./new-project.md#1-find-out-what-is-missing)
+1. **Is there code, such as "for this project"? Read it first:** `README.md`, `Dockerfile` and Compose files, the manifests of the
+   packages, settings, the pipeline, and calls to databases, queues, files, mail and other services. Say in a few lines what the app
+   does and needs, with the file that shows each point, and let the developer correct it. Never open files with secrets, such as `.env`.
+   Is it an infrastructure project already? Then ask if they want a [review](#review).
+2. **Write down the needs**, one line each, in their words. From [Find out what is missing](./new-project.md#1-find-out-what-is-missing)
    ask only the questions that change the choice, all at once, each with a proposal.
-2. **Let the [toolkit](./aws-toolkit.md) choose the service**, with its skill for the area of each need. Ask it for the next
+3. **Let the [toolkit](./aws-toolkit.md) choose the service**, with its skill for the area of each need. Ask it for the next
    best one too, and when that one is better.
-3. **Find our module** for each service with `catalog.py map` or `find` ([Look things up](../SKILL.md#look-things-up)), read its
+4. **Find our module** for each service with `catalog.py map` or `find` ([Look things up](../SKILL.md#look-things-up)), read its
    README, and see with `catalog.py plan` that the modules fit together. When the toolkit and our modules differ,
    [our answer wins](./new-project.md#2-the-need-decides).
-4. **Answer with:**
+5. **Answer with:**
    - One table:
 
      | Need | AWS service | Our module | Why this one | The next best, and when to change to it |
@@ -25,7 +29,7 @@ workaround and no own resource.
    - The weak points, by the pillars of the AWS Well-Architected Framework, in short sentences. They are your judgment and not
      a [review](#review): say so.
    - What stays open: questions without an answer, needs without a module, and limits or prices that nobody checked.
-5. **Offer to write the project:** [new project](./new-project.md#3-recommend-and-wait-for-a-yes) from step 3 on, with
+6. **Offer to write the project:** [new project](./new-project.md#3-recommend-and-wait-for-a-yes) from step 3 on, with
    `catalog.py fit` of its step 2 to choose the blueprint.
 
 ## Review
