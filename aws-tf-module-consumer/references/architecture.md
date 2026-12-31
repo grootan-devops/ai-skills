@@ -21,7 +21,7 @@ workaround and no own resource.
      | Need | AWS service | Our module | Why this one | The next best, and when to change to it |
      | --- | --- | --- | --- | --- |
 
-   - A picture: `catalog.py picture <modules>`.
+   - The [diagrams](./diagrams.md) in Mermaid: the whole system, then one for each flow.
    - The weak points, by the pillars of the AWS Well-Architected Framework, in short sentences. They are your judgment and not
      a [review](#review): say so.
    - What stays open: questions without an answer, needs without a module, and limits or prices that nobody checked.
@@ -34,7 +34,7 @@ workaround and no own resource.
    best practice). Say that full takes long.
 2. **Run the skill `aws-well-architected-review`** of the toolkit, with `<project>` as the working directory. The project alone
    shows only module calls, so let it read `stacks/`, `layers/`, `envs/` and, in `<library>`, the README of every module that
-   they call. A project with another layout: its own folders. A design: the needs, the table and the picture.
+   they call. A project with another layout: its own folders. A design: the needs, the table and the diagrams.
 3. **Keep its files out of Git**, unless the user wants them there. It writes `aws-well-architected-review-report.md`, a folder
    `aws-well-architected-review-ledger/` and more into the project: add `aws-well-architected-review*` and `.wa-review-*` to
    `.git/info/exclude` of the repository. The report names weak points, so send it nowhere.

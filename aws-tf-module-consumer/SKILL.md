@@ -54,7 +54,8 @@ Then act on the rest of what it says:
 | Wants modules added, changed or removed, another environment, a newer release, a check, or the rights compared with the code | [change a project](./references/change-project.md) |
 | Wants the first start, shows a plan, or has an error | [run a project](./references/run-project.md) |
 | Asks what something costs | [the AWS toolkit](./references/aws-toolkit.md), then `catalog.py map` |
-| Wants a picture of the project | `python3 <skill>/scripts/catalog.py --library <library> picture --project <project>` |
+| Wants a diagram of the system or of a flow | [diagrams](./references/diagrams.md) |
+| Wants to see how the modules of a project are wired | `python3 <skill>/scripts/catalog.py --library <library> picture --project <project>` |
 | Wants a new module, or a module changed | Not this Skill: [report to DevOps](#report-to-devops) |
 
 ## Resolve the library

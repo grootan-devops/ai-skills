@@ -9,7 +9,7 @@ this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `aws-tf-module-consumer`: takes a developer from "I am building this" to a Terragrunt project made of the `terraform-modules` library for every environment, advises on the architecture and reviews it against the AWS Well-Architected Framework with the AWS toolkit, then adds modules and environments, moves to a newer release, compares rights with the code of the app, explains plans and finds the cause of errors. It never applies, and it reports bugs and missing modules to DevOps. It reads the library at the release the project pins, else the latest release.
+- `aws-tf-module-consumer`: takes a developer from "I am building this" to a Terragrunt project made of the `terraform-modules` library for every environment, advises on the architecture and reviews it against the AWS Well-Architected Framework with the AWS toolkit, draws the system and each of its flows in Mermaid, then adds modules and environments, moves to a newer release, compares rights with the code of the app, explains plans and finds the cause of errors. It never applies, and it reports bugs and missing modules to DevOps. It reads the library at the release the project pins, else the latest release.
 - `aws-tf-module-consumer`: a copied skill folder updates itself to the newest ai-skills release. A git checkout or submodule is only told about an update and is asked first.
 
 ### Changed

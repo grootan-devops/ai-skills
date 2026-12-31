@@ -104,8 +104,8 @@ Show this, and stop:
    | What you need | Module | Why this one, and the features to turn on | Costs while idle |
    | --- | --- | --- | --- |
 
-2. **A picture:** `catalog.py picture <modules>` writes it for Mermaid. Take out arrows that this system does not use. If you
-   cannot show a diagram, leave it out.
+2. **The [diagrams](./diagrams.md)** in Mermaid: the whole system, then one for each flow. Copy those of a design that you agreed on
+   before, and correct what changed.
 3. **The price of a month** for each environment, from the skill `estimating-aws-workload-costs` of the toolkit. Give it the
    services, the Region, the sizes from `catalog.py values <environment> <module>`, and how much the app is used. It needs an AWS
    login that may read prices; the user decides that. Name what you assumed, and say that it is an estimate. **Without the toolkit
@@ -136,7 +136,8 @@ Then fit it to the need: [take away](./change-project.md#take-a-module-away) wha
 [add](./change-project.md#add-a-module) what is missing. **The sizes too:** set them from what the developer said about load, time
 and money. To save money in dev, follow "Save money in dev" of `docs/change-a-project.md`; for a shared network or cluster,
 "Add an environment". At the end correct `README.md` of the project: what you added, the steps, what each environment has, and
-the picture from `catalog.py picture --project <folder>`.
+the diagrams of step 3, and the wiring
+from `catalog.py picture --project <folder>`.
 
 ## 5. Prove it
 

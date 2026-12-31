@@ -13,9 +13,9 @@ npx skills add https://github.com/grootan-devops/ai-skills --skill aws-tf-module
 
 | Ask for | Result | Asks for, when missing |
 | --- | --- | --- |
-| "Which architecture for this?" | For each need the AWS service, our module, why, and the next best; a picture, the weak points and what stays open. No project yet | what it does, what it keeps, how busy it is |
+| "Which architecture for this?" | For each need the AWS service, our module, why, and the next best; a diagram of the system and one for each flow, the weak points and what stays open. No project yet | what it does, what it keeps, how busy it is |
 | "Review this" | The findings of a Well-Architected review, each turned into what to do with our modules, your own work or a report to DevOps. Needs the AWS toolkit | one pillar, quick or full |
-| "I'm building this" | A table of modules with the reason for each, and a picture. After a yes, the project for every environment, checked without AWS. A price of a month needs the AWS toolkit | what it does and who uses it, what it keeps, how busy it is, the environments, account and Region, domain |
+| "I'm building this" | A table of modules with the reason for each, a diagram of the system and one for each flow. After a yes, the project for every environment, checked without AWS. A price of a month needs the AWS toolkit | what it does and who uses it, what it keeps, how busy it is, the environments, account and Region, domain |
 | "Add a queue", "take the cache away" | The change in the project, and what you must know before | the module or need, and a yes |
 | "Add `uat`" | A new environment from the nearest one, with the values to look at | the account and Region, when they differ |
 | "Move to the newest release" | What changes for your modules, the change, and what AWS makes again | a yes for what must be done by hand |
@@ -35,6 +35,7 @@ Terragrunt layout of the library.
 - "Which architecture would you use when users upload invoices and we read them every night?"
 - "A queue or an event bus for our order events, and which module is that?"
 - "We need search over our product manuals. Which service, which module, and why not another?"
+- "Draw what happens in this project from the upload of an invoice to its result."
 
 ### New project
 
@@ -110,6 +111,7 @@ python3 <skill>/scripts/first_start.py --project <project> --report <tmp>/report
 | File | For |
 | --- | --- |
 | [`references/architecture.md`](./references/architecture.md) | Advice on the architecture, and reviews |
+| [`references/diagrams.md`](./references/diagrams.md) | How to draw the system and its flows |
 | [`references/new-project.md`](./references/new-project.md) | From the idea to the project |
 | [`references/change-project.md`](./references/change-project.md) | Modules, environments, releases, the check, rights |
 | [`references/run-project.md`](./references/run-project.md) | First start, plans, errors |
