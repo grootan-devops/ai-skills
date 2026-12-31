@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-12-31
+
+### Added
+
+- `aws-tf-module-consumer`: takes a developer from "I am building this" to a Terragrunt project made of the `terraform-modules` library for every environment, advises on the architecture and reviews it against the AWS Well-Architected Framework with the AWS toolkit, draws the system and each of its flows in Mermaid, then adds modules and environments, moves to a newer release, compares rights with the code of the app, explains plans and finds the cause of errors, and looks up today's fixed prices in the public AWS price lists and holds them to cost levels. It never applies, and it reports bugs and missing modules to DevOps. It reads the library at the release the project pins, else the latest release.
+- `aws-tf-module-consumer`: a copied skill folder updates itself to the newest ai-skills release. A git checkout or submodule is only told about an update and is asked first.
+
+### Changed
+
+- CI runs the script tests of `aws-tf-module-consumer` instead of those of `terraform-module-builder`, and the entry file test covers its pages and references.
+
+### Removed
+
+- `terraform-module-consumer`: superseded by `aws-tf-module-consumer`. Projects that are not AWS, or that use other modules than `terraform-modules`, have no successor.
+- `terraform-module-builder`: module authoring is now the `aws-module-standard` skill of the `terraform-modules` repository, in `.claude/skills/`.
+- `platform-builder`: the test `test_workflow_docs.py` of the Argo CD workflow documents.
+
 ## [4.11.0] - 2026-12-29
 
 ### Added

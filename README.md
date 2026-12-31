@@ -10,11 +10,14 @@ This directory contains reusable, production-hardened **AI Agent Skills**. Skill
 
 | Skill Name | Supported Platforms | Description |
 | --- | --- | --- |
-| [`terraform-module-builder`](./terraform-module-builder/) | AWS reference modules; other providers require schema evidence | Terraform module creation, updates, and audits with provider schema checks, migration review, and repository-native validation. |
-| [`terraform-module-consumer`](./terraform-module-consumer/) | Terraform, Terragrunt, provider-agnostic modules | Compose existing versioned modules into environment infrastructure configurations, with state-safe validation and no direct managed resources or apply. |
+| [`aws-tf-module-consumer`](./aws-tf-module-consumer/) | AWS, with Terraform and Terragrunt | From "I am building this" to a Terragrunt project made of the modules of [terraform-modules](https://github.com/grootan-devops/terraform-modules), for every environment. It advises on the architecture and, with the AWS toolkit, reviews it against Well-Architected. After that it adds modules and environments, moves to a newer release, compares the rights with the code of the app, explains a Terraform plan and finds the cause of an error. Supersedes `terraform-module-consumer`. |
 | [`platform-builder`](./platform-builder/) | GitLab CI/CD, GitHub Actions, Docker, Helm, Kubernetes, Terraform pipelines, Argo CD GitOps (Komodo planned) | Unified CI/CD, container, Helm and GitOps platform engineering, from onboarding a repository to running it in an environment. One engine with per-platform adapters measures a repository against the CI and Helm library releases it pins, and plans upgrades across their migration notes. Per-backend GitOps workflows bootstrap, clone and audit environments; add Helm, private-chart or manifest apps that meet the cluster's workload rules; promote sandbox stacks with their data; and wire each app's CI deploy job, automatic or manual. Supersedes the former `gitops-manager`, `gitlab-platform-builder` and `github-platform-builder`; the last two remain available as aliases inside it. |
 | [`k8s-upgrade`](./k8s-upgrade/) | Kubernetes: kubeadm (EKS, AKS, GKE and Scaleway Kapsule planned) | Upgrade a cluster one minor version at a time in six gated stages: workspace and inputs, offline lint, preflight with admission-webhook and version-path checks, baseline and backups, control plane then nodes gated node by node, and validation against the baseline with a smoke test. |
 | [`observability-builder`](./observability-builder/) | Any language or framework, OpenTelemetry, OTLP backends (Grafana, Dynatrace, New Relic), Grafana Faro, Langfuse | End-to-end observability from one `observability.yml`: access and application logs, traces with function spans, runtime and ops metrics on `/metrics` with a Grafana dashboard per service or role, errors, profiling, browser RUM with Grafana Faro (web vitals, errors, sessions, user actions, traces into the API), and LLM, agent, RAG, MCP and A2A telemetry for Langfuse, with spend per user and team. Every attribute and label is classified per location, on Kubernetes, ECS, Lambda, Cloud Run, VMs or Docker. Instruments services within an overhead budget and without weakening security, verifies against a local receiver, and audits telemetry for leaked secrets, personal data and prompts. |
+
+To write or change a module, work in a checkout of the
+[terraform-modules](https://github.com/grootan-devops/terraform-modules) repository: it has its own
+skill, `.claude/skills/aws-module-standard`.
 
 ### From application to environment
 
@@ -32,8 +35,8 @@ This directory contains reusable, production-hardened **AI Agent Skills**. Skill
 
 Maintainer regression checks for the platform checker live in
 [`platform-builder`](./platform-builder/README.md#maintainer-regression-checks).
-The Terraform migration detector's checks live in
-[`terraform-module-builder`](./terraform-module-builder/README.md#local-tools).
+The checks of the AWS module consumer's scripts live in
+[`aws-tf-module-consumer`](./aws-tf-module-consumer/README.md#maintainer-regression-checks).
 
 ---
 
@@ -54,8 +57,8 @@ npx skills add https://github.com/grootan-devops/ai-skills \
   --global
 ```
 
-Swap `--skill` for any supported skill in the catalog above — `terraform-module-builder`,
-`terraform-module-consumer`, `platform-builder`, `observability-builder` or
+Swap `--skill` for any supported skill in the catalog above — `aws-tf-module-consumer`,
+`platform-builder`, `observability-builder` or
 `k8s-upgrade`.
 Repeat the command to install more than one.
 
@@ -65,9 +68,11 @@ never reaches outside its own folder for a reference.
 Every skill checks for a newer ai-skills release each time it runs. For a git checkout, it
 compares the tag, or else the repository's root `VERSION`, and the branch's commits with the
 remote. A copied install doesn't record its release, so the check names the latest release and
-offers the reinstall command. When an update exists, the agent shows the command
+offers the reinstall command. A copied `aws-tf-module-consumer` updates itself to the newest
+release without asking. For every other install, the agent shows the command
 (`npx skills add …`, `git pull`, or a checkout of the new tag) and asks before running it.
-Offline, the skill carries on with the installed release.
+That includes a checkout or submodule of this repository, which holds all skills and is pinned
+on purpose. Offline, the skill carries on with the installed release.
 
 ---
 
@@ -94,7 +99,7 @@ git submodule add https://github.com/grootan-devops/ai-skills.git .ai-skills
 git -C .ai-skills checkout "$(git -C .ai-skills describe --tags --abbrev=0 origin/main)"
 ```
 
-The examples below use `~/.ai-skills` and name `terraform-module-builder`. Substitute the
+The examples below use `~/.ai-skills` and name `aws-tf-module-consumer`. Substitute the
 submodule path if you took that route, and any skill from the catalog above — each lives at
 the repository root.
 
@@ -106,7 +111,7 @@ Antigravity automatically discovers skills placed in `.agents/skills/` or declar
 
   ```bash
   mkdir -p .agents/skills
-  ln -sfn ~/.ai-skills/terraform-module-builder .agents/skills/terraform-module-builder
+  ln -sfn ~/.ai-skills/aws-tf-module-consumer .agents/skills/aws-tf-module-consumer
   ```
 
   Or register the path in `.agents/skills.json`:
@@ -114,7 +119,7 @@ Antigravity automatically discovers skills placed in `.agents/skills/` or declar
   ```json
   {
     "entries": [
-      { "path": ".ai-skills/terraform-module-builder" }
+      { "path": ".ai-skills/aws-tf-module-consumer" }
     ]
   }
   ```
@@ -123,14 +128,14 @@ Antigravity automatically discovers skills placed in `.agents/skills/` or declar
 
   ```bash
   mkdir -p ~/.gemini/config/skills
-  ln -sfn ~/.ai-skills/terraform-module-builder ~/.gemini/config/skills/terraform-module-builder
+  ln -sfn ~/.ai-skills/aws-tf-module-consumer ~/.gemini/config/skills/aws-tf-module-consumer
   ```
 
 - **Activation**: Antigravity automatically indexes the skill's `name` and `description`. Trigger it by prompting:
-  - `"terraform-module audit path/to/module"`
-  - `"terraform-module add <registry-url> <name>"`
-  - `"terraform-module update path/to/module"`
-  - Or invoke bare: `"terraform-module"` (displays the interactive 3-workflow menu).
+  - `"I am building an API for a phone app, with a login and photo uploads"`
+  - `"Add a queue to this project"`
+  - `"Move this project to the newest release of the modules"`
+  - `"Explain this Terraform plan"`
 
 ---
 
@@ -143,30 +148,30 @@ Cursor supports project-specific rules (`.cursor/rules/*.mdc`) and agent skills 
   ```bash
   # 1. Link skills folder
   mkdir -p .cursor/skills
-  ln -sfn ~/.ai-skills/terraform-module-builder .cursor/skills/terraform-module-builder
+  ln -sfn ~/.ai-skills/aws-tf-module-consumer .cursor/skills/aws-tf-module-consumer
 
-  # 2. Create Cursor Rule (.cursor/rules/terraform-module-builder.mdc)
+  # 2. Create Cursor Rule (.cursor/rules/aws-tf-module-consumer.mdc)
   mkdir -p .cursor/rules
   ```
 
-  Create `.cursor/rules/terraform-module-builder.mdc`:
+  Create `.cursor/rules/aws-tf-module-consumer.mdc`:
 
   ```yaml
   ---
-  description: Industrial-grade Terraform module engineering skill
-  globs: **/*.tf, **/*.tfvars, **/*.tftest.hcl, **/*.hcl
+  description: AWS infrastructure projects made of the terraform-modules library
+  globs: **/*.tf, **/*.tfvars, **/*.hcl
   alwaysApply: false
   ---
 
-  # Skill: terraform-module-builder
+  # Skill: aws-tf-module-consumer
 
-  When authoring, auditing, testing, or refactoring Terraform modules:
-  - Refer directly to `.cursor/skills/terraform-module-builder/SKILL.md` for command workflows.
-  - Apply the standards in the terraform-modules repository docs the skill names.
-  - Execute audit scripts from `.cursor/skills/terraform-module-builder/scripts/`.
+  When creating, changing, checking or explaining an AWS infrastructure project:
+  - Follow `.cursor/skills/aws-tf-module-consumer/SKILL.md`.
+  - Read the terraform-modules documentation it names, at the release the project pins.
+  - Run its scripts from `.cursor/skills/aws-tf-module-consumer/scripts/`.
   ```
 
-- **Activation**: Cursor Agent auto-activates this rule whenever you open or edit Terraform files, or when you tag `@terraform-module-builder` in chat.
+- **Activation**: Cursor Agent auto-activates this rule whenever you open or edit Terraform files, or when you tag `@aws-tf-module-consumer` in chat.
 
 ---
 
@@ -178,18 +183,18 @@ Claude Code supports project-level skills and `CLAUDE.md` instruction files.
 
   ```bash
   mkdir -p .claude/skills
-  ln -sfn ~/.ai-skills/terraform-module-builder .claude/skills/terraform-module-builder
+  ln -sfn ~/.ai-skills/aws-tf-module-consumer .claude/skills/aws-tf-module-consumer
   ```
 
   Add the skill reference to your project's `CLAUDE.md`:
 
   ```markdown
   ## Skills
-  - **terraform-module-builder**: Located at `.claude/skills/terraform-module-builder/SKILL.md`. Consult this runbook whenever designing, auditing, testing, or documenting Terraform modules.
+  - **aws-tf-module-consumer**: Located at `.claude/skills/aws-tf-module-consumer/SKILL.md`. Follow it whenever creating, changing, checking or explaining an AWS infrastructure project.
   ```
 
 - **Claude Projects (Web)**:
-  Upload `SKILL.md` (and any `references/` it has) into your Claude Project's **Project Knowledge**, together with the library documentation it reads.
+  Upload `SKILL.md` (and any `references/` it has) into your Claude Project's **Project Knowledge**, together with the library documentation it reads. Without a shell, its scripts and checks don't run.
 
 ---
 
@@ -201,17 +206,17 @@ Kiro recognizes skills in `.kiro/skills/` or standard `.agent/skills/`.
 
   ```bash
   mkdir -p .kiro/skills
-  ln -sfn ~/.ai-skills/terraform-module-builder .kiro/skills/terraform-module-builder
+  ln -sfn ~/.ai-skills/aws-tf-module-consumer .kiro/skills/aws-tf-module-consumer
   ```
 
-- **Activation**: Kiro reads `.kiro/skills/terraform-module-builder/SKILL.md` when executing infrastructure automation tasks or when prompting with `terraform-module audit` or `terraform-module add`.
+- **Activation**: Kiro reads `.kiro/skills/aws-tf-module-consumer/SKILL.md` for infrastructure tasks, or when you prompt, for example, `I am building an internal tool that stores files` or `add a uat environment to this project`.
 
 ---
 
 ### 3.5. OpenAI / Codex / ChatGPT
 
 - **Custom GPTs**:
-  Create a Custom GPT (e.g. "Terraform Module Platform Architect"), paste the contents of `SKILL.md` into the **Instructions**, and upload the library documentation it reads into **Knowledge**.
+  Create a Custom GPT (e.g. "AWS Project Assistant"), paste the contents of `SKILL.md` into the **Instructions**, and upload its `references/` and the library documentation it reads into **Knowledge**. Without a shell, its scripts and checks don't run.
 - **Codex / API Agents**:
   Symlink or place the skill into `.codex/skills/` or pass `SKILL.md` as a system prompt directive.
 
@@ -223,13 +228,13 @@ Most modern agentic tools natively parse `.agent/skills/` or workspace instructi
 
 ```bash
 mkdir -p .agent/skills
-ln -sfn ~/.ai-skills/terraform-module-builder .agent/skills/terraform-module-builder
+ln -sfn ~/.ai-skills/aws-tf-module-consumer .agent/skills/aws-tf-module-consumer
 ```
 
 For **GitHub Copilot Workspace**, add to `.github/copilot-instructions.md`:
 
 ```markdown
-For Terraform module tasks, follow the architectural and security standards defined in `.agent/skills/terraform-module-builder/SKILL.md`.
+For AWS infrastructure projects made of the terraform-modules library, follow `.agent/skills/aws-tf-module-consumer/SKILL.md`.
 ```
 
 ---
@@ -270,8 +275,7 @@ the release the project pins, then — for a new project — the library's lates
 | --- | --- | --- |
 | `platform-builder` | `gitlab-ci-library`, `github-ci-library`, `helm-tpl-library` | a `--<library>` flag, `$PLATFORM_BUILDER_LIB_<NAME>`, the repository's `.platform-builder.json`, the release the repository pins, then the latest release (`--latest` skips the pin, for an upgrade) |
 | `platform-builder` (GitOps) | `argocd-gitops-tpl-library`; for a deploy job, `gitlab-ci-library` or `github-ci-library` | a checkout or repository/ref in the request, the release the environment's root and `extras/Chart.yaml` pin (or the repository's other branches pin), then the latest release of `https://github.com/grootan-devops/argocd-gitops-tpl-library`; a deploy job uses the CI-library release the application project already pins, and stops for a project with none |
-| `terraform-module-builder` | `terraform-modules` (edited in a local checkout) | a path or repository/ref in the request, the current repository, `$TERRAFORM_MODULES_REPO`, a sibling checkout, then `https://github.com/grootan-devops/terraform-modules` |
-| `terraform-module-consumer` | `terraform-modules` | the request, `$TERRAFORM_MODULES_REPO`, the stack's pinned module source, a sibling checkout, then the latest release of `https://github.com/grootan-devops/terraform-modules` |
+| `aws-tf-module-consumer` | `terraform-modules` | a path in the request, `$TERRAFORM_MODULES_REPO`, the release the project's module sources pin, then the latest release of `https://github.com/grootan-devops/terraform-modules` |
 | `observability-builder` | none | the standard is bundled in the skill |
 | `k8s-upgrade` | none | no library: the stages and checks are the skill's own, and each provider's tools are read from the cluster |
 

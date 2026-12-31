@@ -18,14 +18,12 @@ _ENTRY_FILES = sorted(
                       "platform-builder/gitops/*/workflows/*.md",
                       "k8s-upgrade/*.md", "k8s-upgrade/core/references/*.md",
                       "k8s-upgrade/providers/*/README.md", "k8s-upgrade/providers/*/references/*.md",
-                      "terraform-module-builder/*.md", "terraform-module-consumer/*.md")
+                      "aws-tf-module-consumer/*.md", "aws-tf-module-consumer/references/*.md")
     for p in _REPO.glob(pattern))
 
 _VERSION = re.compile(r"(?<![\w.])v?\d+\.\d+\.\d+(?![\w.])")
 _CURRENT = re.compile(r"\bcurrent (github|gitlab|helm|argocd|terraform)[\w-]*", re.I)
 _MAIN_DEFAULT = re.compile(r"at `main`")
-#: terraform-module-builder develops the library itself, so its default is the library's main.
-_MAIN_ALLOWED = {"terraform-module-builder/SKILL.md"}
 
 
 class EntryFileTests(unittest.TestCase):
@@ -39,8 +37,7 @@ class EntryFileTests(unittest.TestCase):
                 with self.subTest(file=rel, line=no):
                     self.assertIsNone(_VERSION.search(line), f"{rel}:{no} names a version: {line.strip()}")
                     self.assertIsNone(_CURRENT.search(line), f"{rel}:{no} describes a library release: {line.strip()}")
-                    if rel not in _MAIN_ALLOWED:
-                        self.assertIsNone(_MAIN_DEFAULT.search(line), f"{rel}:{no} defaults to main: {line.strip()}")
+                    self.assertIsNone(_MAIN_DEFAULT.search(line), f"{rel}:{no} defaults to main: {line.strip()}")
 
 
 if __name__ == "__main__":

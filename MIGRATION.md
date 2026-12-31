@@ -7,6 +7,43 @@ To upgrade, apply every section after your installed version up to the target, o
 Newer sections are split into **Required** (the upgrade breaks or misbehaves without it),
 **Recommended** (aligns existing projects with the current standards) and **Verify**.
 
+## 5.0.0
+
+`terraform-module-builder` and `terraform-module-consumer` are removed. Projects that use other
+skills need no change.
+
+### Required
+
+- **Remove the old skills.** Delete the installed `terraform-module-builder` and
+  `terraform-module-consumer` folders or links (for example with `npx skills remove`).
+- **Install the new skill:**
+
+  ```bash
+  npx skills add https://github.com/grootan-devops/ai-skills \
+    --skill aws-tf-module-consumer
+  ```
+
+- **Prompts, rules and links.** Change every agent rule, `CLAUDE.md`, `.agents/skills.json` entry,
+  prompt and link that names an old skill. The new skill has no `terraform-module` commands:
+  say in plain words what you want.
+- **Module authors** use the `aws-module-standard` skill in a checkout of the
+  [terraform-modules](https://github.com/grootan-devops/terraform-modules) repository, in
+  `.claude/skills/`.
+- **No successor** for projects that are not AWS, or that use other modules than
+  `terraform-modules`: they stay on the last 4.x release of ai-skills.
+
+### Recommended
+
+- **Library release.** The skill looks modules up in a catalog that a `terraform-modules` release
+  ships. With an older release it reads the READMEs instead, so move the project to a release
+  that ships the catalog.
+
+### Verify
+
+- The old skill names appear in no rule, prompt or link of the project.
+- Ask the agent what the project uses: it names `aws-tf-module-consumer` and the release of the
+  modules the project pins.
+
 ## 4.11.0
 
 Projects instrumented with `observability-builder` keep working. Projects with browser RUM apply

@@ -29,7 +29,7 @@ def refs(*tags, heads=None):
 
 class EverySkillTests(unittest.TestCase):
     def test_skills_were_found(self):
-        self.assertGreaterEqual(len(_SKILLS), 5)
+        self.assertGreaterEqual(len(_SKILLS), 4)
 
     def test_no_skill_ships_its_own_version_file(self):
         for skill in _SKILLS:
