@@ -14,7 +14,7 @@ npx skills add https://github.com/grootan-devops/ai-skills --skill aws-tf-module
 | Ask for | Result | Asks for, when missing |
 | --- | --- | --- |
 | "Which architecture for this?" | For each need the AWS service, our module, why, and the next best; a diagram of the system and one for each flow, the weak points and what stays open. No project yet | what it does, what it keeps, how busy it is |
-| "Review this" | The findings of a Well-Architected review, each turned into what to do with our modules, your own work or a report to DevOps. Needs the AWS toolkit | one pillar, quick or full |
+| "Review this" | The findings of a Well-Architected review, each turned into what to do with our modules, your own work or a report to DevOps. Needs the AWS toolkit | nothing. It looks at all areas quickly, and offers one in depth or all of them |
 | "I'm building this" | A table of modules with the reason for each, a diagram of the system and one for each flow. After a yes, the project for every environment, checked without AWS. A price of a month needs the AWS toolkit | what it does and who uses it, what it keeps, how busy it is, the environments, account and Region, domain |
 | "Add a queue", "take the cache away" | The change in the project, and what you must know before | the module or need, and a yes |
 | "Add `uat`" | A new environment from the nearest one, with the values to look at | the account and Region, when they differ |
@@ -51,7 +51,8 @@ Terragrunt layout of the library.
 
 ### Check
 
-- "Review this project against Well-Architected, only the security pillar."
+- "Review this project." or "What can we do better here?"
+- "Is this project secure?"
 - "Does the worker have every right that its code needs? The code is in `../api`."
 
 ### Run and fix

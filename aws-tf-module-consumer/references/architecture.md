@@ -3,6 +3,8 @@
 For a developer who wants advice, not yet a change: [design](#design) says which architecture, which service and which module,
 and [review](#review) looks at a project or a design that exists.
 
+**Both follow the AWS Well-Architected Framework by default**, also when the developer does not name it.
+
 **A module has a bug, or something is missing:** stop that part and [report it to DevOps](../SKILL.md#report-to-devops). No
 workaround and no own resource.
 
@@ -19,23 +21,24 @@ workaround and no own resource.
 4. **Find our module** for each service with `catalog.py map` or `find` ([Look things up](../SKILL.md#look-things-up)), read its
    README, and see with `catalog.py plan` that the modules fit together. When the toolkit and our modules differ,
    [our answer wins](./new-project.md#2-the-need-decides).
-5. **Answer with:**
+5. **Check the design against the pillars of the AWS Well-Architected Framework** before you show it, with its documentation from the
+   toolkit. Improve it where our modules can, in proportion to what the app needs. What stays goes into the weak points.
+6. **Answer with:**
    - One table:
 
      | Need | AWS service | Our module | Why this one | The next best, and when to change to it |
      | --- | --- | --- | --- | --- |
 
    - The [diagrams](./diagrams.md) in Mermaid: the whole system, then one for each flow.
-   - The weak points, by the pillars of the AWS Well-Architected Framework, in short sentences. They are your judgment and not
-     a [review](#review): say so.
+   - The weak points, by pillar, in short sentences. They are your judgment and not a full [review](#review): say so.
    - What stays open: questions without an answer, needs without a module, and limits or prices that nobody checked.
-6. **Offer to write the project:** [new project](./new-project.md#3-recommend-and-wait-for-a-yes) from step 3 on, with
+7. **Offer to write the project:** [new project](./new-project.md#3-recommend-and-wait-for-a-yes) from step 3 on, with
    `catalog.py fit` of its step 2 to choose the blueprint.
 
 ## Review
 
-1. **Ask how far to look**, and wait: one pillar (every best practice of it), quick (all pillars, not in detail) or full (every
-   best practice). Say that full takes long.
+1. **How far to look:** take what the developer names, such as "only security". They name nothing: ask that skill for a **quick**
+   review of all pillars, and say so. At the end offer one pillar in depth, or full, which takes long.
 2. **Run the skill `aws-well-architected-review`** of the toolkit, with `<project>` as the working directory. The project alone
    shows only module calls, so let it read `stacks/`, `layers/`, `envs/` and, in `<library>`, the README of every module that
    they call. A project with another layout: its own folders. A design: the needs, the table and the diagrams.

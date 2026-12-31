@@ -49,7 +49,7 @@ Then act on the rest of what it says:
 | The user | Follow |
 | --- | --- |
 | Asks which architecture, AWS service or module, and wants no project yet | [design](./references/architecture.md#design) |
-| Wants a project or a design reviewed, such as against Well-Architected | [review](./references/architecture.md#review) |
+| Wants a project or a design reviewed or improved, also without naming Well-Architected | [review](./references/architecture.md#review) |
 | Says what they build, and wants the project | [new project](./references/new-project.md) |
 | Wants modules added, changed or removed, another environment, a newer release, a check, or the rights compared with the code | [change a project](./references/change-project.md) |
 | Wants the first start, shows a plan, or has an error | [run a project](./references/run-project.md) |
