@@ -9,7 +9,8 @@ Skill knows our modules. So they share the work, and nobody does the other's:
 | Which service fits a need of one area | Toolkit | Its skills `aws-compute`, `aws-containers`, `aws-serverless`, `aws-database`, `aws-storage`, `aws-networking`, `aws-messaging-and-streaming`, `aws-security`, `aws-auth`, `aws-observability`, `amazon-bedrock`, `aws-ai-ml` |
 | A review against the AWS Well-Architected Framework | Toolkit reviews, this Skill translates | Its skill `aws-well-architected-review`, as [review](./architecture.md#review) says |
 | Is the service in this Region, what are its limits | Toolkit | `aws___get_regional_availability`, documentation |
-| What it costs in money | Toolkit | Its skill `estimating-aws-workload-costs`. It is not part of the plugin `aws-core`: get it with `aws___retrieve_skill` |
+| Fixed prices, paid also when idle | **This Skill** | `scripts/prices.py`, as [costs](./costs.md) says. No AWS login |
+| An estimate with usage | Toolkit | Its skill `estimating-aws-workload-costs`. It is not part of the plugin `aws-core`: get it with `aws___retrieve_skill` |
 | Which rights the code of the app needs | A tool of AWS | `iam-policy-autopilot`, on this computer. It works without the toolkit and without an AWS login |
 | What is wrong in the account | Toolkit | Its skill `aws-investigation` |
 | **Which of our modules does it, or what to take in place of it** | **This Skill** | `catalog.py map` |
@@ -25,10 +26,11 @@ looks at the settings of the AI tools on this computer.
 | The user wants | Do |
 | --- | --- |
 | Advice or a review, a project, a change, a check, a picture, a plan explained | Recommend the toolkit **once** in the whole conversation, in one sentence, and go on without waiting |
-| A price in money, or an error in their account examined | **Stop and ask them to install it.** Without it you would have to guess |
+| An estimate with usage, or an error in their account examined | **Stop and ask them to install it.** Without it you would have to guess |
 
 Go on without it like this: our catalog and READMEs come first. For anything else about AWS open the documentation of AWS,
-when you can. **Never fill a price, a limit or a Region from memory.** Write in your report what was not checked.
+when you can. **Never fill a price, a limit or a Region from memory.** Fixed prices come from [costs](./costs.md), which works
+without the toolkit. Write in your report what was not checked.
 
 | Tool | Install |
 | --- | --- |
@@ -40,7 +42,7 @@ when you can. **Never fill a price, a limit or a Region from memory.** Write in 
 | Others | [Quick start](https://github.com/aws/agent-toolkit-for-aws#quick-start) |
 
 It needs [`uv`](https://docs.astral.sh/uv/). The user installs it, not you. **Documentation and skills work without an AWS
-login**; prices and errors in the account need one. When there is a login in `~/.aws`, the toolkit uses it by itself, with all
+login**; estimates and errors in the account need one. When there is a login in `~/.aws`, the toolkit uses it by itself, with all
 its rights: say so, and see below how to limit it.
 
 ## Read only

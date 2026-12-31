@@ -15,7 +15,8 @@ npx skills add https://github.com/grootan-devops/ai-skills --skill aws-tf-module
 | --- | --- | --- |
 | "Which architecture for this?" | For each need the AWS service, our module, why, and the next best; a diagram of the system and one for each flow, the weak points and what stays open. No project yet | what it does, what it keeps, how busy it is |
 | "Review this" | The findings of a Well-Architected review, each turned into what to do with our modules, your own work or a report to DevOps. Needs the AWS toolkit | nothing. It looks at all areas quickly, and offers one in depth or all of them |
-| "I'm building this" | A table of modules with the reason for each, a diagram of the system and one for each flow. After a yes, the project for every environment, checked without AWS. A price of a month needs the AWS toolkit | what it does and who uses it, what it keeps, how busy it is, the environments, account and Region, domain |
+| "I'm building this" | A table of modules with the reason for each, a diagram of the system and one for each flow. After a yes, the project for every environment, checked without AWS. The fixed prices with their cost levels; an estimate with usage needs the AWS toolkit | what it does and who uses it, what it keeps, how busy it is, the environments, account and Region, domain |
+| "What does this cost?" | Today's fixed price of each module and environment from the public price lists of AWS, its cost level and what to do. No AWS login. Usage needs the AWS toolkit | the environment and the Region |
 | "Add a queue", "take the cache away" | The change in the project, and what you must know before | the module or need, and a yes |
 | "Add `uat`" | A new environment from the nearest one, with the values to look at | the account and Region, when they differ |
 | "Move to the newest release" | What changes for your modules, the change, and what AWS makes again | a yes for what must be done by hand |
@@ -55,6 +56,11 @@ Terragrunt layout of the library.
 - "Is this project secure?"
 - "Does the worker have every right that its code needs? The code is in `../api`."
 
+### Cost
+
+- "What will surprise us on the bill?"
+- "What does prod pay while nobody uses it, and what can be smaller?"
+
 ### Run and fix
 
 - "What do I need before the first start of dev?"
@@ -90,7 +96,7 @@ never changed: you see the command and are asked first. Offline, nothing changes
 The [toolkit](https://aws.amazon.com/products/developer-tools/agent-toolkit-for-aws/) knows
 AWS as it is today: services, limits, Regions, prices and errors. It discovers and only
 reads; this Skill takes our module for it and writes. The Skill works without it, except for
-a price in money, an error in your account or a Well-Architected review. See
+an estimate with usage, an error in your account or a Well-Architected review. See
 [references/aws-toolkit.md](./references/aws-toolkit.md).
 
 ## Local tools
@@ -105,6 +111,7 @@ python3 <skill>/scripts/catalog.py --library <library> find <words>   # also sho
 python3 <skill>/scripts/rights.py --report <tmp>/report.json --environment dev   # rights of each role; --code, --needs, --need
 python3 <skill>/scripts/plan.py <tmp>/plan.json                  # what a plan does, and what is dangerous
 python3 <skill>/scripts/first_start.py --project <project> --report <tmp>/report.json
+python3 <skill>/scripts/prices.py find <code> --region <region> <words>   # also services, level
 ```
 
 `<skill>` is this folder, and `<tmp>` a temporary folder outside of Git. `report.json` comes from the check of the library,
@@ -117,6 +124,7 @@ python3 <skill>/scripts/first_start.py --project <project> --report <tmp>/report
 | [`references/new-project.md`](./references/new-project.md) | From the idea to the project |
 | [`references/change-project.md`](./references/change-project.md) | Modules, environments, releases, the check, rights |
 | [`references/run-project.md`](./references/run-project.md) | First start, plans, errors |
+| [`references/costs.md`](./references/costs.md) | Fixed prices and their levels |
 | [`references/aws-toolkit.md`](./references/aws-toolkit.md) | Who does what with the AWS toolkit |
 
 ## Maintainer regression checks
@@ -135,5 +143,7 @@ python3 -m unittest discover -s platform-builder/core/scripts/tests -v   # the s
   `platform-builder/core/scripts/update_check.py`: change it there first.
 - `scripts/catalog.py` reads `modules/aws/catalog.json` of the library, and only the
   `schema` versions that it knows.
+- `scripts/prices.py` owns the reading of the AWS price lists and the cost levels: change a level in `LEVELS` at its top,
+  nowhere else. It keeps the lists for a week in `~/.cache/aws-tf-module-consumer/prices`. No list of prices is kept here.
 - The library owns every rule, default and module fact. This folder holds procedures,
   scripts and pointers to the library's README documentation index.

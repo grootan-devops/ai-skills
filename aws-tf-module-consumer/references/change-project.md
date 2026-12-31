@@ -11,7 +11,8 @@ read the row for consuming modules and the module READMEs, and offer a newer rel
 ## Add a module
 
 1. Find out what is needed, with the [toolkit](./aws-toolkit.md) when it is there, then our module with `catalog.py map` or
-   `find`. Show the user the module, why, and what it costs while nobody uses it. **Wait for a yes.**
+   `find`. Show the user the module, why, and its fixed price with the
+   level, as [costs](./costs.md) says, also for a feature that you turn on later. **Wait for a yes.**
 2. `catalog.py show <module>` names its layer, and `catalog.py code <module>` where to copy it from. Read its README.
 3. Follow "Add a module" of the library page: the call, the wiring, "Keys and rights", and when they apply "Two applies" and
    "Other accounts and Regions". The values for each environment come from `catalog.py values <environment> <module>`.
@@ -39,7 +40,8 @@ A README is long: read from the top to "Values by environment", then only the se
    python3 <library>/blueprints/new.py add <project> --envs <environment>
    ```
 
-3. Go through **all** values that it prints with the user. Then [check the project](#check-a-project).
+3. Go through **all** values that it prints with the user, and name what the new environment pays while idle, as
+   [costs](./costs.md#at-the-end) says. Then [check the project](#check-a-project).
 
 ## Move to a newer release
 

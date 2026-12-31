@@ -30,7 +30,8 @@ workaround and no own resource.
      | --- | --- | --- | --- | --- |
 
    - The [diagrams](./diagrams.md) in Mermaid: the whole system, then one for each flow.
-   - The weak points, by pillar, in short sentences. They are your judgment and not a full [review](#review): say so.
+   - The weak points, by pillar, in short sentences. They are your judgment and not a full [review](#review): say so. For cost,
+     name each part with a fixed price and its level, as [costs](./costs.md) says.
    - What stays open: questions without an answer, needs without a module, and limits or prices that nobody checked.
 7. **Offer to write the project:** [new project](./new-project.md#3-recommend-and-wait-for-a-yes) from step 3 on, with
    `catalog.py fit` of its step 2 to choose the blueprint.

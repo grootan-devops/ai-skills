@@ -41,7 +41,7 @@ Only when it applies, as part of the same questions:
 | Files or personal data | How long must it stay, and when must it go? |
 | Files that people send | On which path, and how big? |
 | Another company or account that needs something | Its account ID, better the ARN of its role, and which environments it really needs |
-| Containers | For which processor is the image built? Look at the `Dockerfile` and the pipeline first |
+| Containers, or functions with own libraries | Can they be built for ARM? It is the [default](./costs.md#keep-it-small). Look at the `Dockerfile` and the pipeline first |
 | Alarms | Which mailbox? |
 
 **One account or several, and do they work together?** Read the row "Use one account or several, one Region or several, or more
@@ -101,15 +101,16 @@ Show this, and stop:
 
 1. **One table:**
 
-   | What you need | Module | Why this one, and the features to turn on | Costs while idle |
+   | What you need | Module | Why this one, and the features to turn on | Fixed price a month, and its level |
    | --- | --- | --- | --- |
 
 2. **The [diagrams](./diagrams.md)** in Mermaid: the whole system, then one for each flow. Copy those of a design that you agreed on
    before, and correct what changed.
-3. **The price of a month** for each environment, from the skill `estimating-aws-workload-costs` of the toolkit. Give it the
-   services, the Region, the sizes from `catalog.py values <environment> <module>`, and how much the app is used. It needs an AWS
-   login that may read prices; the user decides that. Name what you assumed, and say that it is an estimate. **Without the toolkit
-   give no number**, only what costs money while idle, and offer the number for when it is installed.
+3. **The fixed price of each environment**, looked up and held to the levels as [costs](./costs.md) says. **For a month with
+   usage** take the skill `estimating-aws-workload-costs` of the toolkit: give it the services, the Region, the sizes from
+   `catalog.py values <environment> <module>`, and how much the app is used. It needs an AWS login that may read prices; the user
+   decides that. Name what you assumed, and say that it is an estimate. **Without the toolkit give the fixed prices only**, and
+   offer the estimate for when it is installed.
 4. **In short sentences:** what it does not have, and the next best choice of ours; what differs between the environments, and that
    security is the same in all of them; what they must have or do by hand, such as accounts, domain, image and secrets.
 
