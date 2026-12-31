@@ -403,7 +403,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"missing: {tool}, {TOOLS[tool]}")
     found = toolkit_files(project)
     print("aws toolkit: set up in " + ", ".join(found) if found else
-          "aws toolkit: not found on this computer. Recommend it once and go on. It is needed only for prices and for errors in the account")
+          "aws toolkit: not found on this computer. Recommend it once and go on. It is needed only for an estimate with usage and for errors in the account")
     if changed:
         return 3
     return 1 if missing or not library else 0
