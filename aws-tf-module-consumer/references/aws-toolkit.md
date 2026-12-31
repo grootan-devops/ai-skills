@@ -6,8 +6,10 @@ Skill knows our modules. So they share the work, and nobody does the other's:
 | Job | Who | With |
 | --- | --- | --- |
 | Which AWS service fits, how a service works, what is new | Toolkit | `aws___search_documentation`, `aws___read_documentation`, `aws___retrieve_skill` |
+| Which service fits a need of one area | Toolkit | Its skills `aws-compute`, `aws-containers`, `aws-serverless`, `aws-database`, `aws-storage`, `aws-networking`, `aws-messaging-and-streaming`, `aws-security`, `aws-auth`, `aws-observability`, `amazon-bedrock`, `aws-ai-ml` |
+| A review against the AWS Well-Architected Framework | Toolkit reviews, this Skill translates | Its skill `aws-well-architected-review`, as [review](./architecture.md#review) says |
 | Is the service in this Region, what are its limits | Toolkit | `aws___get_regional_availability`, documentation |
-| What it costs in money | Toolkit | Its skill `estimating-aws-workload-costs` |
+| What it costs in money | Toolkit | Its skill `estimating-aws-workload-costs`. It is not part of the plugin `aws-core`: get it with `aws___retrieve_skill` |
 | Which rights the code of the app needs | A tool of AWS | `iam-policy-autopilot`, on this computer. It works without the toolkit and without an AWS login |
 | What is wrong in the account | Toolkit | Its skill `aws-investigation` |
 | **Which of our modules does it, or what to take in place of it** | **This Skill** | `catalog.py map` |
@@ -22,7 +24,7 @@ looks at the settings of the AI tools on this computer.
 
 | The user wants | Do |
 | --- | --- |
-| A project, a change, a check, a picture, a plan explained | Recommend the toolkit **once** in the whole conversation, in one sentence, and go on without waiting |
+| Advice or a review, a project, a change, a check, a picture, a plan explained | Recommend the toolkit **once** in the whole conversation, in one sentence, and go on without waiting |
 | A price in money, or an error in their account examined | **Stop and ask them to install it.** Without it you would have to guess |
 
 Go on without it like this: our catalog and READMEs come first. For anything else about AWS open the documentation of AWS,
@@ -30,10 +32,12 @@ when you can. **Never fill a price, a limit or a Region from memory.** Write in 
 
 | Tool | Install |
 | --- | --- |
-| Claude Code | `/plugin install aws-core@claude-plugins-official`, then `/reload-plugins` |
+| Claude Code | `/plugin install aws-core@anthropic-plugin-directory`, then `/reload-plugins`. On `Plugin not found`, first `/plugin marketplace update anthropic-plugin-directory` |
 | Codex | `codex plugin marketplace add aws/agent-toolkit-for-aws`, then `/plugins` and `aws-core` |
-| Kiro | `kiro-cli powers install aws-core` |
-| Cursor, Devin and others | [Installation](https://github.com/aws/agent-toolkit-for-aws#quick-start) |
+| Cursor | Settings, Plugins, Team Marketplaces: import the repository `aws/agent-toolkit-for-aws`, then install `aws-core` |
+| Devin | `devin plugins install aws/agent-toolkit-for-aws#plugins/aws-core` |
+| Kiro | Install [aws-core from kiro.dev/powers](https://kiro.dev/powers/#aws-core) |
+| Others | [Quick start](https://github.com/aws/agent-toolkit-for-aws#quick-start) |
 
 It needs [`uv`](https://docs.astral.sh/uv/). The user installs it, not you. **Documentation and skills work without an AWS
 login**; prices and errors in the account need one. When there is a login in `~/.aws`, the toolkit uses it by itself, with all
@@ -45,6 +49,8 @@ The toolkit may read. It never makes, changes or deletes anything, also not when
 
 - Its skills that build or deploy are not for us: CDK, CloudFormation, SAM, Blocks, Amplify, `aws-deployment`,
   `launch-with-aws`. When it recommends one, take the AWS service out of the answer and ask `catalog.py map` for our module.
+- The guardrails that `aws-well-architected-review` offers deploy controls into the account or the project: never. See
+  [review](./architecture.md#review).
 - Its advice to prefer CDK or CloudFormation does not count here: the instructions of a project win over its rules.
 - With `aws___run_script` only calls that start with `Get`, `List`, `Describe` or `Head`, and only after the user said yes to
   this account.

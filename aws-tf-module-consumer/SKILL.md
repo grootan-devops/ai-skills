@@ -2,11 +2,13 @@
 name: aws-tf-module-consumer
 description: >-
   Turn "I am building this" into AWS infrastructure made only of the modules of the
-  terraform-modules library, and look after it: recommend modules, write the Terragrunt
-  project for each environment, add, change or remove modules and environments, move to a
+  terraform-modules library, and look after it: advise on the architecture (which AWS
+  service, which module and why), review a project or design against the AWS Well-Architected
+  Framework, write the Terragrunt project for each environment, add, change or remove modules and environments, move to a
   newer release, compare rights with the code of the app, prepare the first start, explain a
   Terraform plan and find the cause of an error. Use whenever someone says what they are
-  building and needs AWS infrastructure, or wants to change, check, upgrade, start or
+  building and needs AWS infrastructure, asks which architecture, service or module to use,
+  wants a review, or wants to change, check, upgrade, start or
   understand a Terraform or Terragrunt project that calls these modules. Not for writing or
   changing modules, for resources outside of modules, or for applying infrastructure.
 ---
@@ -46,10 +48,12 @@ Then act on the rest of what it says:
 
 | The user | Follow |
 | --- | --- |
-| Says what they build, and has no project yet | [new project](./references/new-project.md) |
+| Asks which architecture, AWS service or module, and wants no project yet | [design](./references/architecture.md#design) |
+| Wants a project or a design reviewed, such as against Well-Architected | [review](./references/architecture.md#review) |
+| Says what they build, and wants the project | [new project](./references/new-project.md) |
 | Wants modules added, changed or removed, another environment, a newer release, a check, or the rights compared with the code | [change a project](./references/change-project.md) |
 | Wants the first start, shows a plan, or has an error | [run a project](./references/run-project.md) |
-| Asks what something costs, or which AWS service fits | [the AWS toolkit](./references/aws-toolkit.md), then `catalog.py map` |
+| Asks what something costs | [the AWS toolkit](./references/aws-toolkit.md), then `catalog.py map` |
 | Wants a picture of the project | `python3 <skill>/scripts/catalog.py --library <library> picture --project <project>` |
 | Wants a new module, or a module changed | Not this Skill: [report to DevOps](#report-to-devops) |
 
@@ -89,8 +93,8 @@ For every selected module read its README, inputs, outputs, requirements and mig
 - **You never run** `apply`, `destroy`, `import`, `taint` or a `state` command, and nothing that changes AWS. Make a plan only when the user asks and names the environment.
 - **Security is no choice of an environment.** Make dev cheaper in size, never in protection.
 - **No secret** in a file, a command, an answer or a report. Do not commit or push unless the user asks.
-- **The Agent Toolkit for AWS discovers, this Skill writes.** The toolkit only reads. Recommend it once when it is missing. It is needed only for a price in money or an
-  error in the account. Never answer a question about AWS from memory.
+- **The Agent Toolkit for AWS discovers, this Skill writes.** The toolkit only reads. Recommend it once when it is missing. It is needed only for a price in money, an error
+  in the account or a Well-Architected review. Never answer a question about AWS from memory.
 
 ## Look things up
 

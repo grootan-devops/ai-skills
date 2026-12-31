@@ -13,6 +13,8 @@ npx skills add https://github.com/grootan-devops/ai-skills --skill aws-tf-module
 
 | Ask for | Result | Asks for, when missing |
 | --- | --- | --- |
+| "Which architecture for this?" | For each need the AWS service, our module, why, and the next best; a picture, the weak points and what stays open. No project yet | what it does, what it keeps, how busy it is |
+| "Review this" | The findings of a Well-Architected review, each turned into what to do with our modules, your own work or a report to DevOps. Needs the AWS toolkit | one pillar, quick or full |
 | "I'm building this" | A table of modules with the reason for each, and a picture. After a yes, the project for every environment, checked without AWS. A price of a month needs the AWS toolkit | what it does and who uses it, what it keeps, how busy it is, the environments, account and Region, domain |
 | "Add a queue", "take the cache away" | The change in the project, and what you must know before | the module or need, and a yes |
 | "Add `uat`" | A new environment from the nearest one, with the values to look at | the account and Region, when they differ |
@@ -25,6 +27,41 @@ npx skills add https://github.com/grootan-devops/ai-skills --skill aws-tf-module
 Type a request in plain words. It works on the project in the current directory when there
 is one, and otherwise asks for its path. A project keeps its own layout; a new one uses the
 Terragrunt layout of the library.
+
+## Example prompts
+
+### Design
+
+- "Which architecture would you use when users upload invoices and we read them every night?"
+- "A queue or an event bus for our order events, and which module is that?"
+- "We need search over our product manuals. Which service, which module, and why not another?"
+
+### New project
+
+- "I'm building an API for a phone app with a login and photo uploads. Set it up for dev, uat and prod."
+- "Write the project for the design we just agreed on."
+
+### Change
+
+- "Add a queue and a worker that resizes the photos."
+- "We don't need the cache any more. Take it away, and tell me what gets deleted."
+- "Move this project to the newest release of the modules."
+
+### Check
+
+- "Review this project against Well-Architected, only the security pillar."
+- "Does the worker have every right that its code needs? The code is in `../api`."
+
+### Run and fix
+
+- "What do I need before the first start of dev?"
+- "Plan `uat` and tell me if anything gets deleted."
+- "The service in dev keeps restarting since this morning. Why?"
+
+### Module problem
+
+- "This module fails at apply with the error below. Is it a bug? Write the report for DevOps."
+- "We need a setting that this module does not have. What now?"
 
 ## What it never does
 
@@ -50,7 +87,7 @@ never changed: you see the command and are asked first. Offline, nothing changes
 The [toolkit](https://aws.amazon.com/products/developer-tools/agent-toolkit-for-aws/) knows
 AWS as it is today: services, limits, Regions, prices and errors. It discovers and only
 reads; this Skill takes our module for it and writes. The Skill works without it, except for
-a price in money or an error in your account. See
+a price in money, an error in your account or a Well-Architected review. See
 [references/aws-toolkit.md](./references/aws-toolkit.md).
 
 ## Local tools
@@ -72,6 +109,7 @@ python3 <skill>/scripts/first_start.py --project <project> --report <tmp>/report
 
 | File | For |
 | --- | --- |
+| [`references/architecture.md`](./references/architecture.md) | Advice on the architecture, and reviews |
 | [`references/new-project.md`](./references/new-project.md) | From the idea to the project |
 | [`references/change-project.md`](./references/change-project.md) | Modules, environments, releases, the check, rights |
 | [`references/run-project.md`](./references/run-project.md) | First start, plans, errors |

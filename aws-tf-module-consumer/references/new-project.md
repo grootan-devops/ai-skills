@@ -58,8 +58,9 @@ Work from what the developer needs, never from what a blueprint has.
 
 1. **Write down the needs**, one line each, in their words: "users upload photos", "a report every night". Leave out what nobody
    asked for.
-2. **Let the [toolkit](./aws-toolkit.md) discover**, when it is there: which AWS services fit each need today, their limits, and if
-   they are in the Region. Ask it about the need, not about our modules. Leave its CDK and CloudFormation answers aside.
+2. **Let the [toolkit](./aws-toolkit.md) discover**, when it is there, with its skill for the area of each need: which AWS
+   services fit it today, their limits, and if they are in the Region. Ask it about the need, not about our modules. Leave its
+   CDK and CloudFormation answers aside.
 3. **Find our module for each need:**
 
    ```bash

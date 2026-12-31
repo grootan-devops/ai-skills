@@ -1,0 +1,59 @@
+# Advice on the architecture
+
+For a developer who wants advice, not yet a change: [design](#design) says which architecture, which service and which module,
+and [review](#review) looks at a project or a design that exists.
+
+**A module has a bug, or something is missing:** stop that part and [report it to DevOps](../SKILL.md#report-to-devops). No
+workaround and no own resource.
+
+## Design
+
+1. **Write down the needs**, one line each, in their words. From [Find out what is missing](./new-project.md#1-find-out-what-is-missing)
+   ask only the questions that change the choice, all at once, each with a proposal.
+2. **Let the [toolkit](./aws-toolkit.md) choose the service**, with its skill for the area of each need. Ask it for the next
+   best one too, and when that one is better.
+3. **Find our module** for each service with `catalog.py map` or `find` ([Look things up](../SKILL.md#look-things-up)), read its
+   README, and see with `catalog.py plan` that the modules fit together. When the toolkit and our modules differ,
+   [our answer wins](./new-project.md#2-the-need-decides).
+4. **Answer with:**
+   - One table:
+
+     | Need | AWS service | Our module | Why this one | The next best, and when to change to it |
+     | --- | --- | --- | --- | --- |
+
+   - A picture: `catalog.py picture <modules>`.
+   - The weak points, by the pillars of the AWS Well-Architected Framework, in short sentences. They are your judgment and not
+     a [review](#review): say so.
+   - What stays open: questions without an answer, needs without a module, and limits or prices that nobody checked.
+5. **Offer to write the project:** [new project](./new-project.md#3-recommend-and-wait-for-a-yes) from step 3 on, with
+   `catalog.py fit` of its step 2 to choose the blueprint.
+
+## Review
+
+1. **Ask how far to look**, and wait: one pillar (every best practice of it), quick (all pillars, not in detail) or full (every
+   best practice). Say that full takes long.
+2. **Run the skill `aws-well-architected-review`** of the toolkit, with `<project>` as the working directory. The project alone
+   shows only module calls, so let it read `stacks/`, `layers/`, `envs/` and, in `<library>`, the README of every module that
+   they call. A project with another layout: its own folders. A design: the needs, the table and the picture.
+3. **Keep its files out of Git**, unless the user wants them there. It writes `aws-well-architected-review-report.md`, a folder
+   `aws-well-architected-review-ledger/` and more into the project: add `aws-well-architected-review*` and `.wa-review-*` to
+   `.git/info/exclude` of the repository. The report names weak points, so send it nowhere.
+4. **Translate each finding** after its report, although that skill wants to end with the report:
+
+   | The finding | Tell the developer |
+   | --- | --- |
+   | The module does it already | Where its README says so |
+   | An input of a module in the project sets it | The input, as the README names it, and the value for each environment |
+   | Another module of ours does it | The module, from `catalog.py map` or `find` |
+   | The library leaves the setting out on purpose | The reason in the README, and what to take in its place |
+   | It is about their code or their organization | What they do themselves |
+   | No module or input does it, or a module has a bug | [Report it to DevOps](../SKILL.md#report-to-devops) |
+
+5. **Take over nothing that builds.** Never pass its remediation on as CDK, CloudFormation, CLI commands or a `resource` block,
+   and never let it deploy guardrails or write their files. Name what our modules do in their place, with the table above.
+6. **Change the project only after a yes**, as [change a project](./change-project.md) says.
+
+## Without the toolkit
+
+[Recommend it once](./aws-toolkit.md#is-it-there), and go on with `catalog.py`, the module index (README index row "See which
+AWS modules exist, come later or are ignored") and the documentation of AWS. **Say that no Well-Architected review was made.**
