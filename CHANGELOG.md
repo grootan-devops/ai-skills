@@ -20,6 +20,7 @@ this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `terraform-module-consumer`: superseded by `aws-tf-module-consumer`. Projects that are not AWS, or that use other modules than `terraform-modules`, have no successor.
 - `terraform-module-builder`: module authoring is now the `aws-module-standard` skill of the `terraform-modules` repository, in `.claude/skills/`.
+- `platform-builder`: the test `test_workflow_docs.py` of the Argo CD workflow documents.
 
 ## [4.11.0] - 2026-12-29
 
