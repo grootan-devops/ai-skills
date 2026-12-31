@@ -80,7 +80,7 @@ jobs:
           persist-credentials: false
 
       - name: Test Terraform Skill Tools
-        run: python3 -m unittest discover -s terraform-module-builder/scripts/tests -v
+        run: python3 -m unittest discover -s aws-tf-module-consumer/scripts/tests -v
 
   k8s-upgrade-skill-tests:
     name: Kubernetes Upgrade Skill Regression Tests

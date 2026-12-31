@@ -18,8 +18,12 @@ policy, and upgrade steps, in its README and MIGRATION.md:
 
 The skills' checks read the rules they apply from a data file each library ships with its
 release: `docs/workflow-map.json` in the CI libraries, `docs/chart-contract.json` in the Helm
-template library and `docs/environment-map.json` in the ArgoCD GitOps template library.
+template library, `docs/environment-map.json` in the ArgoCD GitOps template library and
+`modules/aws/catalog.json` in terraform-modules (read by `aws-tf-module-consumer`).
 `platform-builder` wires a deploy job from the GitOps deploy template the CI library ships at
 the release the application project pins, and stops when that release ships none. A
 release that ships no data file, or one with a `schema` a skill does not know, stops the
 skill with what to upgrade: the project's library, or the skills themselves.
+`aws-tf-module-consumer` is the exception for a release without its catalog: only its catalog
+lookups stop, and it goes on from the library's READMEs. A catalog with a `schema` it does not
+know says what to upgrade.
